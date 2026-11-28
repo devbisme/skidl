@@ -565,11 +565,16 @@ def add_subcircuit_to_circuit(part, circuit):
     # If the part was converted for use by SPICE, then use the reordered pins that match the order of the
     # SPICE part pins. Otherwise, the part is an actual SPICE part so its pins in their original order.
     args.append(part.name)
+    # Unconnected pins still need a node or the nodes after them shift into
+    # the wrong subcircuit ports, so give each one its own floating node.
     args.extend(
         [
-            node(pin)
+            (
+                node(pin)
+                if pin.is_connected()
+                else _legalize_net_name(f"NC_{part.ref}_{pin.num}")
+            )
             for pin in getattr(part, "reordered_part_pins", part.pins)
-            if pin.is_connected()
         ]
     )
 
