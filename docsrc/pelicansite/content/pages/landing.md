@@ -202,21 +202,30 @@ for SKiDL to play with.
 Some possible options are to do a full install of [KiCad](http://kicad.org/) or
 to install only the [KiCad libraries](https://gitlab.com/kicad/libraries/kicad-symbols).
 
-Then, you'll need to set an environment variable so SKiDL can find the libraries.
-For Windows, do this:
+Set the symbol directory for the KiCad version you use. Use
+`KICAD6_SYMBOL_DIR` through `KICAD10_SYMBOL_DIR` for KiCad 6 through 10;
+`KICAD_SYMBOL_DIR` is for KiCad 5.
 
-```
-set KICAD_SYMBOL_DIR=C:\Program Files\KiCad\share\kicad\kicad-symbols
+For example, on Windows with KiCad 10 (Command Prompt):
+
+```bat
+set "KICAD10_SYMBOL_DIR=C:\Program Files\KiCad\10.0\share\kicad\symbols"
+skidl-part-search --tool kicad10 opamp
 ```
 
-And for linux-type OSes, define the environment variable in your `.bashrc` like so:
+On Linux with KiCad 10:
 
 ```bash
-export KICAD_SYMBOL_DIR="/usr/share/kicad/library"
+export KICAD10_SYMBOL_DIR="/usr/share/kicad/symbols"
+skidl-part-search --tool kicad10 opamp
 ```
 
-**These paths are OS-dependent**, so launch KiCAD and click `Preferences->Configure Paths`
-to reveal the needed paths.
+On macOS with a standard KiCad 10 installation, the symbol directory is
+typically `/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols`.
+These paths depend on your installation. In KiCad, open **Preferences >
+Configure Paths** to check the actual symbol directory. If SKiDL warns about
+variables for other KiCad versions, those warnings do not prevent a search
+using the version you selected.
 
 # Basic Usage
 
@@ -1808,8 +1817,8 @@ generate_netlist()
 ## Libraries
 
 As you've already seen, SKiDL gets its parts from *part libraries*.
-By default, SKiDL finds the libraries provided by KiCad (using the `KICAD_SYMBOL_DIR`
-environment variable), so if that's all you need then you're all set.
+SKiDL looks for KiCad libraries in the symbol directory configured for the
+selected tool (for example, `KICAD10_SYMBOL_DIR` for `KICAD10`).
 
 Currently, SKiDL supports the library formats for the following ECAD tools:
 
