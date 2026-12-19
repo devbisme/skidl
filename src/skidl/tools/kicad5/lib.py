@@ -10,6 +10,7 @@ import os
 import re
 
 from skidl.logger import active_logger
+from skidl.tools.kicad_lib_paths import default_kicad_lib_paths
 from skidl.part import LIBRARY
 from skidl.pin import pin_types
 from skidl.utilities import (
@@ -30,19 +31,8 @@ lib_suffix = [".lib"]
 @export_to_all
 def default_lib_paths():
     """Return default list of directories to search for part libraries."""
-
-    # Start search for part libraries in the current directory.
-    paths = ["."]
-
-    # Add the location of the default KiCad part libraries.
-    try:
-        paths.append(os.environ["KICAD_SYMBOL_DIR"])
-    except KeyError:
-        active_logger.warning(
-            "KICAD_SYMBOL_DIR environment variable is missing, so the default KiCad symbol libraries won't be searched."
-        )
-
-    return paths
+    kicad_version = __name__.split(".")[-2][len("kicad") :]
+    return default_kicad_lib_paths(kicad_version)
 
 
 @export_to_all
