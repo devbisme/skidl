@@ -622,6 +622,8 @@ class Circuit(SkidlBaseObject):
         """
 
         distinct_nets = []
+        # All the nets that are connected to the nets in distinct_nets.
+        attached_nets = set()
         for net in self.nets:
             if net is self.NC:
                 # Exclude no-connect net.
@@ -629,14 +631,13 @@ class Circuit(SkidlBaseObject):
             if not net.pins:
                 # Exclude empty nets with no attached pins.
                 continue
-            for n in distinct_nets:
+            if net in attached_nets:
                 # Exclude net if its already attached to a previously selected net.
-                if net.is_attached(n):
-                    break
-            else:
-                # This net is not attached to any of the other distinct nets,
-                # so it is also distinct.
-                distinct_nets.append(net)
+                continue
+            # This net is not attached to any of the other distinct nets,
+            # so it is also distinct.
+            distinct_nets.append(net)
+            attached_nets.update(net.nets)
         return distinct_nets
 
     def merge_net_names(self):

@@ -300,6 +300,27 @@ class TestNetManagement:
             assert empty_net not in distinct_nets  # Empty net excluded
             assert circuit.NC not in distinct_nets  # NC net excluded
 
+    def test_get_nets_returns_one_net_per_connected_group(self):
+        """Test get_nets returns the first net of each group of connected nets."""
+        with Circuit() as circuit:
+            part = Part(
+                name="TEST",
+                tool=SKIDL,
+                pins=[Pin(num=n, name=str(n)) for n in range(1, 5)],
+            )
+            a, b, c = Net("A"), Net("B"), Net("C")
+            a += part[1]
+            b += part[2]
+            c += part[3]
+            # Connecting A to B makes them segments of one electrical net.
+            a += b
+            assert b in a.nets
+            c += part[4]
+
+            distinct_nets = circuit.get_nets()
+
+            assert distinct_nets == [a, c]
+
     def test_merge_net_names(self):
         """Test merging names of multi-segment nets."""
         with Circuit() as circuit:
