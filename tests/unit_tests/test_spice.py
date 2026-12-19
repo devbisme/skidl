@@ -214,6 +214,77 @@ def test_subcircuit_unconnected_pin(tmp_path):
     assert line == [f"{tri.ref} a NC_{tri.ref}_2 c tri"]
 
 
+def _dc_and_ac_response(circ, net_node):
+    """
+    Return the DC operating-point voltage and the AC magnitudes at a node.
+
+    Each analysis gets its own simulation: running a second analysis on the
+    same simulation object returns the results of the first.
+    """
+    import numpy as np
+
+    op = Simulator.factory().simulation(circ).operating_point()
+    dc = float(op[net_node][0])
+
+    ac = (
+        Simulator.factory()
+        .simulation(circ)
+        .ac(
+            start_frequency=10 @ u_Hz,
+            stop_frequency=1 @ u_kHz,
+            number_of_points=3,
+            variation="dec",
+        )
+    )
+    ac_mag = np.abs(np.array(ac[net_node]))
+
+    return dc, ac_mag
+
+
+@pytest.mark.spice
+def test_voltage_source_dc_and_ac():
+    """A voltage source with both DC and AC values drives a resistive divider."""
+    reset()
+    set_default_tool(SPICE)
+
+    vs = V(dc_value=2 @ u_V, ac_value=1 @ u_V)
+    r1 = R(value=1 @ u_kOhm)
+    r2 = R(value=3 @ u_kOhm)
+    vs["p"] & r1 & r2 & gnd & vs["n"]
+
+    circ = generate_netlist()
+    line = [l for l in str(circ).splitlines() if l.startswith(vs.ref)]
+    assert line == [f"{vs.ref} {node(vs['p'])} 0 DC 2V AC 1V"]
+
+    # Divider ratio is 3k / (1k + 3k) = 0.75 for both the DC and AC components.
+    dc, ac_mag = _dc_and_ac_response(circ, node(r2["p"]))
+    assert dc == pytest.approx(1.5, rel=1e-6)
+    assert len(ac_mag) > 1
+    assert ac_mag == pytest.approx(0.75, rel=1e-6)
+
+
+@pytest.mark.spice
+def test_current_source_dc_and_ac():
+    """A current source with both DC and AC values drives a resistor."""
+    reset()
+    set_default_tool(SPICE)
+
+    cs = I(dc_value=1 @ u_mA, ac_value=2 @ u_mA)
+    r = R(value=1 @ u_kOhm)
+    cs["p"] & r & gnd & cs["n"]
+
+    circ = generate_netlist()
+    line = [l for l in str(circ).splitlines() if l.startswith(cs.ref)]
+    assert line == [f"{cs.ref} {node(cs['p'])} 0 DC 1mA AC 2mA"]
+
+    # SPICE current sources push current out of the minus node and into the
+    # plus node, so the DC voltage across the 1k resistor at the plus node is -1V.
+    dc, ac_mag = _dc_and_ac_response(circ, node(r["p"]))
+    assert dc == pytest.approx(-1.0, rel=1e-6)
+    assert len(ac_mag) > 1
+    assert ac_mag == pytest.approx(2.0, rel=1e-6)
+
+
 @pytest.mark.spice
 def test_model_1():
     reset()
