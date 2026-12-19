@@ -29,7 +29,7 @@ from .utilities import (
     get_mtime,
 )
 
-__all__ = ["search", "show", "PartSearchDB"]
+__all__ = ["search", "show", "PartSearchDB", "PartSearchLibs"]
 
 
 def _parse_search_terms(terms):
@@ -107,6 +107,243 @@ def get_all_lib_files(tool=None):
     return lib_files
 
 
+def _tokenize_query(query):
+    """
+    Parse query into a list of OR-groups, each group is list of terms (phrases kept).
+    '|' separates OR groups. Quoted phrases are preserved.
+    Parentheses group terms and are expanded recursively.
+
+    Examples:
+    - "a b" -> [["a", "b"]] (AND)
+    - "a | b" -> [["a"], ["b"]] (OR)
+    - "(a b) | c" -> [["a", "b"], ["c"]] (OR with grouped AND)
+    - "x (a | b)" -> [["x", "a"], ["x", "b"]] (expansion)
+    """
+
+    def _expand_parentheses(tokens):
+        """
+        Recursively expand parentheses in a list of tokens.
+        Returns a list of lists representing OR groups.
+        """
+        result = []
+        i = 0
+
+        while i < len(tokens):
+            if tokens[i] == "(":
+                # Find matching closing parenthesis
+                paren_count = 1
+                j = i + 1
+                while j < len(tokens) and paren_count > 0:
+                    if tokens[j] == "(":
+                        paren_count += 1
+                    elif tokens[j] == ")":
+                        paren_count -= 1
+                    j += 1
+
+                if paren_count > 0:
+                    # Unmatched parenthesis, treat as regular token
+                    result.append(tokens[i])
+                    i += 1
+                else:
+                    # Extract content within parentheses and recursively expand
+                    inner_tokens = tokens[i + 1 : j - 1]
+                    inner_expanded = _expand_parentheses(inner_tokens)
+                    result.append(inner_expanded)
+                    i = j
+            else:
+                result.append(tokens[i])
+                i += 1
+
+        return result
+
+    def _tokenize_simple(text):
+        """Tokenize text handling quotes, pipes, and parentheses."""
+        tokens = []
+        i = 0
+        while i < len(text):
+            char = text[i]
+
+            if char.isspace():
+                i += 1
+            elif char in "\"'":
+                # Handle quoted strings
+                quote_char = char
+                start = i + 1
+                i += 1
+                while i < len(text) and text[i] != quote_char:
+                    i += 1
+                if i < len(text):
+                    tokens.append(text[start:i])
+                    i += 1
+                else:
+                    # Unclosed quote, include the quote
+                    tokens.append(text[start - 1 :])
+                    break
+            elif char == "|":
+                tokens.append("|")
+                i += 1
+            elif char in "()":
+                tokens.append(char)
+                i += 1
+            else:
+                # Regular word
+                start = i
+                while (
+                    i < len(text) and not text[i].isspace() and text[i] not in "|()"
+                ):
+                    i += 1
+                tokens.append(text[start:i])
+
+        return tokens
+
+    def _distribute_terms(expanded_tokens):
+        """
+        Convert expanded token structure into OR groups.
+        Handles distribution of terms across nested structures.
+        """
+        if not expanded_tokens:
+            return []
+
+        # Convert single tokens or nested lists to OR groups
+        or_groups = []
+        current_and_group = []
+
+        for token in expanded_tokens:
+            if token == "|":
+                if current_and_group:
+                    or_groups.append(current_and_group)
+                    current_and_group = []
+            elif isinstance(token, list):
+                # This is a nested structure from parentheses
+                nested_or_groups = _distribute_terms(token)
+
+                if not current_and_group:
+                    # No preceding terms, just add the nested groups
+                    or_groups.extend(nested_or_groups)
+                else:
+                    # Distribute current AND terms across nested OR groups
+                    for nested_group in nested_or_groups:
+                        combined_group = current_and_group + nested_group
+                        or_groups.append(combined_group)
+                    current_and_group = []
+            else:
+                # Regular term
+                current_and_group.append(token)
+
+        # Add any remaining AND group
+        if current_and_group:
+            or_groups.append(current_and_group)
+
+        return or_groups
+
+    # Main tokenization logic
+    if not query or not query.strip():
+        return []
+
+    # First pass: tokenize handling quotes, pipes, and parentheses
+    tokens = _tokenize_simple(query.strip())
+
+    # Second pass: expand parentheses recursively
+    expanded = _expand_parentheses(tokens)
+
+    # Third pass: convert to OR groups with AND terms
+    or_groups = _distribute_terms(expanded)
+
+    # Filter out empty groups
+    return [group for group in or_groups if group]
+
+
+# Result of a part search.
+# The lib_path element is the full path to the library file.
+# The lib_file element is the library file name (path without the preceding directories).
+# The lib_name element is the library file name without the suffix.
+PartResult = namedtuple(
+    "PartResult",
+    [
+        "part_name",
+        "lib_path",
+        "lib_file",
+        "lib_name",
+        "aliases",
+        "description",
+        "keywords",
+    ],
+)
+
+
+def _make_part_result(part_name, lib_path, aliases, description, keywords):
+    """Build a PartResult, deriving the file and library names from lib_path."""
+    lib_file = os.path.basename(lib_path)
+    return PartResult(
+        part_name,
+        lib_path,
+        lib_file,
+        os.path.splitext(lib_file)[0],
+        aliases,
+        description,
+        keywords,
+    )
+
+
+def _read_lib_parts(lib_path, tool):
+    """
+    Parse a library file and return the searchable information for its parts.
+
+    Args:
+        lib_path (str): Path to the library file (or something SchLib can use).
+        tool (str): The ECAD tool format of the library.
+
+    Returns:
+        tuple: (abs_fn, records) where abs_fn is the absolute library path and
+            records is a list of (part_name, abs_fn, search_text, aliases,
+            description, keywords) tuples.
+    """
+
+    from .schlib import SchLib
+
+    # Load the library using SchLib so it resolves and parses parts.
+    lib = SchLib(filename=lib_path, tool=tool)
+    # Use the absolute path SchLib resolved. Don't use lib.filename: a cached or
+    # pickled SchLib keeps the name it was first opened with (e.g. "Device"),
+    # which expand_path() would wrongly make relative to the current directory.
+    abs_fn = expand_path(getattr(lib, "filepath", None) or lib_path)
+
+    # Give some feedback so user knows something is happening.
+    print(" " * 79, f"\rReading {lib_path} ...", sep="", end="\r")
+
+    records = []
+    # Parse parts to collect searchable text.
+    for part in lib:
+        try:
+            # Partial parse to ensure aliases and description present.
+            part.parse(partial_parse=True)
+        except Exception:
+            # Skip parts with parse errors.
+            continue
+        aliases = " ".join(list(part.aliases)) if getattr(part, "aliases", None) else ""
+        descr = getattr(part, "description", "") or ""
+        keywords = getattr(part, "keywords", "") or ""
+        # Build search text: name, aliases, description, keywords.
+        search_text = " ".join(filter(None, [part.name, aliases, descr, keywords]))
+        records.append((part.name, abs_fn, search_text, aliases, descr, keywords))
+
+    return abs_fn, records
+
+
+def _lib_search_info(tool):
+    """Return the library search paths and library files used for a tool."""
+
+    import skidl
+
+    return {
+        "tool": tool,
+        "lib_search_paths": [
+            expand_path(p) for p in skidl.lib_search_paths.get(tool, [])
+        ],
+        "lib_files": get_all_lib_files(tool),
+    }
+
+
 # Keep a dictionary of part search databases for different tools.
 part_search_dbs = {}
 
@@ -135,6 +372,7 @@ class PartSearchDB:
         db_name = f"{db_name}_{self.tool}.db"
         db_dir = db_dir or getattr(skidl.config, "part_search_db_dir", ".")
         db_path = expand_path(os.path.join(db_dir, db_name))
+        self.db_path = db_path
 
         # Connect/create DB.
         self._conn = sqlite3.connect(db_path)
@@ -248,44 +486,16 @@ class PartSearchDB:
         If the library is already in the database, then update it and all its parts.
         """
 
-        from .schlib import SchLib
-
         # Use provided tool or fall back to the DB's tool.
         tool = tool or self.tool
 
-        # Load the library using SchLib so it resolves and parses parts.
-        lib = SchLib(filename=lib_path, tool=tool)
-        # Use absolute filename stored by SchLib if present.
-        abs_fn = expand_path(getattr(lib, "filename", lib_path))
-
-        # Give some feedback so user knows something is happening.
-        print(" " * 79, f"\rAdding {lib_path} ...", sep="", end="\r")
+        abs_fn, parts_to_insert = _read_lib_parts(lib_path, tool)
 
         # Compute mtime. If file missing, use current time as fallback.
         try:
             mtime = get_mtime(abs_fn)
         except OSError:
             mtime = time.time()
-
-        parts_to_insert = []
-        # Parse parts to collect searchable text.
-        for part in lib:
-            try:
-                # Partial parse to ensure aliases and description present.
-                part.parse(partial_parse=True)
-            except Exception:
-                # Skip parts with parse errors.
-                continue
-            aliases = (
-                " ".join(list(part.aliases)) if getattr(part, "aliases", None) else ""
-            )
-            descr = getattr(part, "description", "") or ""
-            keywords = getattr(part, "keywords", "") or ""
-            # Build search text: name, aliases, description, keywords.
-            search_text = " ".join(filter(None, [part.name, aliases, descr, keywords]))
-            parts_to_insert.append(
-                (part.name, abs_fn, search_text, aliases, descr, keywords)
-            )
 
         with self._lock:
             # Insert/update library record.
@@ -326,171 +536,43 @@ class PartSearchDB:
     def rmv_lib(self, lib_file):
         """
         Remove a single library file and its parts from the database.
+
+        lib_file is matched exactly against the paths recorded in the database
+        first. Only if that matches nothing is it resolved through the library
+        search paths (so a library name like "Device" can also be given).
         """
 
-        # Expand path and resolve via SchLib to get absolute filename.
+        deleted = self._delete_lib(expand_path(lib_file))
+        if deleted:
+            return
+
+        # Not a recorded path, so resolve it as a library name or relative path.
         from .schlib import SchLib
 
-        # Use SchLib to resolve the filename (it will raise if not found).
         try:
             lib = SchLib(filename=lib_file, tool=self.tool)
-            # Use absolute path recorded in SchLib.filename if available.
-            resolved = getattr(lib, "filename", lib_file)
+            resolved = getattr(lib, "filepath", None)
         except Exception:
-            # Fall back to the raw lib_file path (maybe it's already absolute).
-            resolved = lib_file
+            resolved = None
+        if resolved:
+            self._delete_lib(expand_path(resolved))
 
-        resolved = expand_path(resolved)
+    def _delete_lib(self, lib_file):
+        """
+        Delete the library with exactly this recorded path and its parts.
+        Return True if the library was in the database.
+        """
 
         with self._lock:
-            self._cur.execute("DELETE FROM parts WHERE lib_file = ?", (resolved,))
-            self._cur.execute("DELETE FROM libraries WHERE lib_file = ?", (resolved,))
+            self._cur.execute("DELETE FROM parts WHERE lib_file = ?", (lib_file,))
+            self._cur.execute("DELETE FROM libraries WHERE lib_file = ?", (lib_file,))
+            deleted = self._cur.rowcount > 0
             self._conn.commit()
+        return deleted
 
     def _tokenize_query(self, query):
-        """
-        Parse query into a list of OR-groups, each group is list of terms (phrases kept).
-        '|' separates OR groups. Quoted phrases are preserved.
-        Parentheses group terms and are expanded recursively.
-
-        Examples:
-        - "a b" -> [["a", "b"]] (AND)
-        - "a | b" -> [["a"], ["b"]] (OR)
-        - "(a b) | c" -> [["a", "b"], ["c"]] (OR with grouped AND)
-        - "x (a | b)" -> [["x", "a"], ["x", "b"]] (expansion)
-        """
-
-        def _expand_parentheses(tokens):
-            """
-            Recursively expand parentheses in a list of tokens.
-            Returns a list of lists representing OR groups.
-            """
-            result = []
-            i = 0
-
-            while i < len(tokens):
-                if tokens[i] == "(":
-                    # Find matching closing parenthesis
-                    paren_count = 1
-                    j = i + 1
-                    while j < len(tokens) and paren_count > 0:
-                        if tokens[j] == "(":
-                            paren_count += 1
-                        elif tokens[j] == ")":
-                            paren_count -= 1
-                        j += 1
-
-                    if paren_count > 0:
-                        # Unmatched parenthesis, treat as regular token
-                        result.append(tokens[i])
-                        i += 1
-                    else:
-                        # Extract content within parentheses and recursively expand
-                        inner_tokens = tokens[i + 1 : j - 1]
-                        inner_expanded = _expand_parentheses(inner_tokens)
-                        result.append(inner_expanded)
-                        i = j
-                else:
-                    result.append(tokens[i])
-                    i += 1
-
-            return result
-
-        def _tokenize_simple(text):
-            """Tokenize text handling quotes, pipes, and parentheses."""
-            tokens = []
-            i = 0
-            while i < len(text):
-                char = text[i]
-
-                if char.isspace():
-                    i += 1
-                elif char in "\"'":
-                    # Handle quoted strings
-                    quote_char = char
-                    start = i + 1
-                    i += 1
-                    while i < len(text) and text[i] != quote_char:
-                        i += 1
-                    if i < len(text):
-                        tokens.append(text[start:i])
-                        i += 1
-                    else:
-                        # Unclosed quote, include the quote
-                        tokens.append(text[start - 1 :])
-                        break
-                elif char == "|":
-                    tokens.append("|")
-                    i += 1
-                elif char in "()":
-                    tokens.append(char)
-                    i += 1
-                else:
-                    # Regular word
-                    start = i
-                    while (
-                        i < len(text) and not text[i].isspace() and text[i] not in "|()"
-                    ):
-                        i += 1
-                    tokens.append(text[start:i])
-
-            return tokens
-
-        def _distribute_terms(expanded_tokens):
-            """
-            Convert expanded token structure into OR groups.
-            Handles distribution of terms across nested structures.
-            """
-            if not expanded_tokens:
-                return []
-
-            # Convert single tokens or nested lists to OR groups
-            or_groups = []
-            current_and_group = []
-
-            for token in expanded_tokens:
-                if token == "|":
-                    if current_and_group:
-                        or_groups.append(current_and_group)
-                        current_and_group = []
-                elif isinstance(token, list):
-                    # This is a nested structure from parentheses
-                    nested_or_groups = _distribute_terms(token)
-
-                    if not current_and_group:
-                        # No preceding terms, just add the nested groups
-                        or_groups.extend(nested_or_groups)
-                    else:
-                        # Distribute current AND terms across nested OR groups
-                        for nested_group in nested_or_groups:
-                            combined_group = current_and_group + nested_group
-                            or_groups.append(combined_group)
-                        current_and_group = []
-                else:
-                    # Regular term
-                    current_and_group.append(token)
-
-            # Add any remaining AND group
-            if current_and_group:
-                or_groups.append(current_and_group)
-
-            return or_groups
-
-        # Main tokenization logic
-        if not query or not query.strip():
-            return []
-
-        # First pass: tokenize handling quotes, pipes, and parentheses
-        tokens = _tokenize_simple(query.strip())
-
-        # Second pass: expand parentheses recursively
-        expanded = _expand_parentheses(tokens)
-
-        # Third pass: convert to OR groups with AND terms
-        or_groups = _distribute_terms(expanded)
-
-        # Filter out empty groups
-        return [group for group in or_groups if group]
+        """See module-level _tokenize_query()."""
+        return _tokenize_query(query)
 
     def search(self, query, limit=None):
         """
@@ -499,23 +581,6 @@ class PartSearchDB:
 
         Returns a list of (part_name, lib_file) tuples for matches.
         """
-
-        # Define a named tuple for the search results.
-        # The lib_path element will actually be the contents of the lib_file field.
-        # The lib_file element will be the library file name (path without the preceding path).
-        # The lib_name element will be the library file name without the suffix.
-        PartResult = namedtuple(
-            "PartResult",
-            [
-                "part_name",
-                "lib_path",
-                "lib_file",
-                "lib_name",
-                "aliases",
-                "description",
-                "keywords",
-            ],
-        )
 
         if not query or not query.strip():
             return []
@@ -539,17 +604,35 @@ class PartSearchDB:
             rows = self._cur.fetchall()
 
         return [
-            PartResult(
+            _make_part_result(
                 r["part_name"],
                 r["lib_file"],
-                os.path.basename(r["lib_file"]),
-                os.path.splitext(os.path.basename(r["lib_file"]))[0],
                 r["aliases"],
                 r["description"],
                 r["keywords"],
             )
             for r in rows
         ]
+
+    def describe(self):
+        """
+        Return a dict describing where this object searches for parts:
+        the tool, library search paths, library files found in them,
+        and the database file with its library and part counts.
+        """
+
+        info = _lib_search_info(self.tool)
+        with self._lock:
+            self._cur.execute("SELECT COUNT(*) FROM libraries")
+            num_libs = self._cur.fetchone()[0]
+            self._cur.execute("SELECT COUNT(*) FROM parts")
+            num_parts = self._cur.fetchone()[0]
+        info["database"] = {
+            "path": self.db_path,
+            "num_libs": num_libs,
+            "num_parts": num_parts,
+        }
+        return info
 
     def close(self):
         """
@@ -569,8 +652,70 @@ class PartSearchDB:
             pass
 
 
+class PartSearchLibs:
+    """
+    Search for parts directly in the library files, bypassing the search database.
+
+    Has the same search() interface as PartSearchDB. Libraries are parsed on
+    the first search and the results are held in memory for later searches.
+    """
+
+    def __init__(self, tool=None):
+        import skidl
+
+        self.tool = tool or skidl.get_default_tool()
+        self._records = None
+
+    def load_from_lib_search_paths(self):
+        """Parse all libraries in the current skidl.lib_search_paths for the tool."""
+
+        self._records = []
+        for lib_file in get_all_lib_files(self.tool):
+            try:
+                self._records.extend(_read_lib_parts(lib_file, self.tool)[1])
+            except Exception as e:
+                active_logger.bare_warning(f"Could not read library {lib_file}: {e}")
+
+    def search(self, query, limit=None):
+        """
+        Search parts for the given query string using the same syntax and
+        case-insensitive substring matching as PartSearchDB.search().
+
+        Returns a list of PartResult tuples for matches.
+        """
+
+        if not query or not query.strip():
+            return []
+
+        if self._records is None:
+            self.load_from_lib_search_paths()
+
+        groups = [[t.lower() for t in g] for g in _tokenize_query(query)]
+
+        results = []
+        for part_name, lib_file, search_text, aliases, descr, keywords in self._records:
+            text = search_text.lower()
+            if any(all(t in text for t in g) for g in groups):
+                results.append(
+                    _make_part_result(part_name, lib_file, aliases, descr, keywords)
+                )
+                if limit and len(results) >= limit:
+                    break
+        return results
+
+    def describe(self):
+        """
+        Return a dict describing where this object searches for parts:
+        the tool, library search paths, and library files found in them.
+        """
+
+        info = _lib_search_info(self.tool)
+        info["database"] = None
+        return info
+
+
 @export_to_all
-def search_parts(terms, tool=None, fmt=None, file=None):
+def search_parts(terms, tool=None, fmt=None, file=None, use_db=True):
     """
     Print a list of parts with the regex terms within their name, alias, description or keywords.
 
@@ -585,6 +730,11 @@ def search_parts(terms, tool=None, fmt=None, file=None):
                              Defaults to "{lib_name}: {part_name} ({description})".
         file (file-like object, optional): The output stream to write results to.
                                           Defaults to sys.stdout.
+        use_db (bool, optional): If True (default), search the part search database,
+                                 updating it from any changed libraries first.
+                                 If False, skip the database and search the library
+                                 files directly. That is much slower because every
+                                 library is read on each call.
 
     Returns:
         None: Results are printed to the console.
@@ -596,15 +746,20 @@ def search_parts(terms, tool=None, fmt=None, file=None):
     fmt = fmt or "{lib_name}: {part_name} ({description})"
     file = file or sys.stdout
 
-    if tool not in part_search_dbs:
-        # Initialize and store the DB object for this tool.
-        part_search_dbs[tool] = PartSearchDB(tool=tool)
+    if use_db:
+        if tool not in part_search_dbs:
+            # Initialize and store the DB object for this tool.
+            part_search_dbs[tool] = PartSearchDB(tool=tool)
 
-    # Load the database from the current library search paths for the given tool.
-    part_search_dbs[tool].load_from_lib_search_paths()
+        # Load the database from the current library search paths for the given tool.
+        searcher = part_search_dbs[tool]
+        searcher.load_from_lib_search_paths()
+    else:
+        # Not cached between calls so each search sees the libraries as they are on disk.
+        searcher = PartSearchLibs(tool=tool)
 
-    # Search the database for parts matching the search terms.
-    parts = part_search_dbs[tool].search(terms)
+    # Search for parts matching the search terms.
+    parts = searcher.search(terms)
 
     # Output the search results sorted by lib file path and part name.
     for part in sorted(parts, key=lambda p: (p.lib_path, p.part_name)):
