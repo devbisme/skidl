@@ -4,16 +4,19 @@ Command-line interface to search SKiDL part libraries.
 
 This script uses the PartSearchDB to load libraries from paths configured
 in the user's .skidlcfg (via skidl.lib_search_paths) and search for
-parts matching the given query terms. All output is plain text with
+parts matching the given query terms. With --no-db, it searches the
+library files directly (PartSearchLibs) instead. --show-sources reports
+the tool, library paths, and database in use. All output is plain text with
 customizable formatting and field selection.
 """
 
 import argparse
+import os
 import sys
 import readline
 
 import skidl
-from skidl.part_query import PartSearchDB
+from skidl.part_query import PartSearchDB, PartSearchLibs
 
 try:
     from rich.console import Console
@@ -66,6 +69,43 @@ def format_part(part, format_string):
         return format_string.format(**fields)
     except KeyError as e:
         return f"ERROR: Unknown field {e} in format string"
+
+
+def show_sources(db, file=sys.stdout):
+    """
+    Print the tool, library search paths, and database (if any) used for searching.
+
+    Args:
+        db: PartSearchDB or PartSearchLibs instance
+        file: Output stream
+    """
+    info = db.describe()
+
+    # Count the library files found in each search path.
+    lib_counts = {path: 0 for path in info["lib_search_paths"]}
+    for lib_file in info["lib_files"]:
+        lib_dir = os.path.dirname(lib_file)
+        if lib_dir in lib_counts:
+            lib_counts[lib_dir] += 1
+
+    print(f"Tool: {info['tool']}", file=file)
+    print("Library search paths:", file=file)
+    if not lib_counts:
+        print("  (none)", file=file)
+    for path, count in lib_counts.items():
+        status = "" if os.path.isdir(path) else "  [not found]"
+        print(f"  {path}  ({count} libraries){status}", file=file)
+    print(f"Total libraries: {len(info['lib_files'])}", file=file)
+
+    dbase = info["database"]
+    if dbase:
+        print(f"Database: {dbase['path']}", file=file)
+        print(
+            f"  {dbase['num_libs']} libraries, {dbase['num_parts']} parts indexed",
+            file=file,
+        )
+    else:
+        print("Database: none (searching library files directly)", file=file)
 
 
 def perform_search_and_display(db, search_terms, args, field_list, format_string):
@@ -447,6 +487,23 @@ Interactive mode:
         help=("Display results as a table (requires rich module)."),
     )
     parser.add_argument(
+        "--show-sources",
+        "-s",
+        action="store_true",
+        help=(
+            "Show the ECAD tool, the library search paths, and the part search "
+            "database being used. Search terms are optional with this option."
+        ),
+    )
+    parser.add_argument(
+        "--no-db",
+        action="store_true",
+        help=(
+            "Skip the part search database and search the library files directly. "
+            "Slower, but reflects the libraries exactly as they are on disk."
+        ),
+    )
+    parser.add_argument(
         "--interactive",
         "-i",
         action="store_true",
@@ -468,12 +525,26 @@ Interactive mode:
         return 1
 
     # Check if we have search terms or interactive mode
-    if not args.terms and not args.interactive:
-        parser.error("Search terms are required unless using --interactive mode")
+    if not args.terms and not args.interactive and not args.show_sources:
+        parser.error(
+            "Search terms are required unless using --interactive or --show-sources"
+        )
 
-    # Create/load DB for the requested tool
-    db = PartSearchDB(tool=args.tool)
-    db.load_from_lib_search_paths()
+    # Create the part searcher for the requested tool: either the database
+    # or a direct search of the library files.
+    # (PartSearchLibs reads the libraries on its first search.)
+    if args.no_db:
+        db = PartSearchLibs(tool=args.tool)
+    else:
+        db = PartSearchDB(tool=args.tool)
+        db.load_from_lib_search_paths()
+
+    if args.show_sources:
+        # Clear any library-loading progress message before printing.
+        print(" " * 79, end="\r")
+        show_sources(db)
+        if args.terms or args.interactive:
+            print()
 
     # Determine field list if using --fields
     field_list = [f.strip() for f in args.fields.split(",")]
