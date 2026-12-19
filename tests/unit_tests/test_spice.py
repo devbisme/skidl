@@ -196,6 +196,25 @@ def test_subcircuit_1():
 
 
 @pytest.mark.spice
+def test_subcircuit_unconnected_pin(tmp_path):
+    reset()
+    set_default_tool(SPICE)
+
+    lib_file = tmp_path / "tri.lib"
+    lib_file.write_text(
+        "* tri\n.subckt tri p1 p2 p3\nR1 p1 p2 1k\nR2 p2 p3 1k\n.ends\n"
+    )
+    tri = Part(SchLib(str(lib_file), tool=SPICE), "tri")
+    a, c = Net("a"), Net("c")
+    tri[1] += a
+    tri[3] += c  # p2 is left unconnected.
+
+    # c has to land on port p3, so p2 must get a placeholder node.
+    line = [l for l in str(generate_netlist()).splitlines() if l.startswith("X")]
+    assert line == [f"{tri.ref} a NC_{tri.ref}_2 c tri"]
+
+
+@pytest.mark.spice
 def test_model_1():
     reset()
     set_default_tool(SPICE)
