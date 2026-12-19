@@ -312,6 +312,9 @@ def gen_netlist(self, **kwargs):
     """
     Return a PySpice Circuit generated from a SKiDL circuit.
 
+    The netlist always includes ".option rshunt=1e12", which ties every node to
+    ground through 1e12 ohms so floating nodes don't stop the simulation.
+
     Args:
         title: String containing the title for the PySpice circuit.
         libs: String or list of strings containing the paths to directories
@@ -326,6 +329,10 @@ def gen_netlist(self, **kwargs):
     # Create an empty PySpice circuit.
     title = kwargs.pop("title", "")  # Get title and remove it from kwargs.
     circuit = PySpiceCircuit(title)
+
+    # Put a very large resistance from every node to ground so floating nodes
+    # don't make the circuit matrix singular.
+    circuit.raw_spice += ".option rshunt=1e12\n"
 
     # Default SPICE libraries will be read-in down below if needed.
     default_libs = []
