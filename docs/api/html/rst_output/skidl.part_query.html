@@ -7,11 +7,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>skidl.part_query module &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.part_query module &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/bizstyle.js"></script>
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.part_query module</a></li> 
       </ul>
     </div>  
@@ -86,6 +86,14 @@ its parts are added or updated in the parts table.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="skidl.part_query.PartSearchDB.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchDB.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchDB.describe" title="Link to this definition">¶</a></dt>
+<dd><p>Return a dict describing where this object searches for parts:
+the tool, library search paths, library files found in them,
+and the database file with its library and part counts.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="skidl.part_query.PartSearchDB.load_from_lib_search_paths">
 <span class="sig-name descname"><span class="pre">load_from_lib_search_paths</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchDB.load_from_lib_search_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchDB.load_from_lib_search_paths" title="Link to this definition">¶</a></dt>
 <dd><p>Load all libraries from the current skidl.lib_search_paths for the current tool.</p>
@@ -95,6 +103,9 @@ its parts are added or updated in the parts table.</p>
 <dt class="sig sig-object py" id="skidl.part_query.PartSearchDB.rmv_lib">
 <span class="sig-name descname"><span class="pre">rmv_lib</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lib_file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchDB.rmv_lib"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchDB.rmv_lib" title="Link to this definition">¶</a></dt>
 <dd><p>Remove a single library file and its parts from the database.</p>
+<p>lib_file is matched exactly against the paths recorded in the database
+first. Only if that matches nothing is it resolved through the library
+search paths (so a library name like “Device” can also be given).</p>
 </dd></dl>
 
 <dl class="py method">
@@ -120,9 +131,39 @@ Supports quoted phrases and ‘|’ as OR.</p>
 
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="skidl.part_query.PartSearchLibs">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">skidl.part_query.</span></span><span class="sig-name descname"><span class="pre">PartSearchLibs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchLibs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchLibs" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3.14/builtins/functions.html#object" title="(in Python v3.14)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Search for parts directly in the library files, bypassing the search database.</p>
+<p>Has the same search() interface as PartSearchDB. Libraries are parsed on
+the first search and the results are held in memory for later searches.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="skidl.part_query.PartSearchLibs.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchLibs.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchLibs.describe" title="Link to this definition">¶</a></dt>
+<dd><p>Return a dict describing where this object searches for parts:
+the tool, library search paths, and library files found in them.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="skidl.part_query.PartSearchLibs.load_from_lib_search_paths">
+<span class="sig-name descname"><span class="pre">load_from_lib_search_paths</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchLibs.load_from_lib_search_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchLibs.load_from_lib_search_paths" title="Link to this definition">¶</a></dt>
+<dd><p>Parse all libraries in the current skidl.lib_search_paths for the tool.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="skidl.part_query.PartSearchLibs.search">
+<span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#PartSearchLibs.search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.PartSearchLibs.search" title="Link to this definition">¶</a></dt>
+<dd><p>Search parts for the given query string using the same syntax and
+case-insensitive substring matching as PartSearchDB.search().</p>
+<p>Returns a list of PartResult tuples for matches.</p>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="skidl.part_query.search">
-<span class="sig-prename descclassname"><span class="pre">skidl.part_query.</span></span><span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#skidl.part_query.search" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">skidl.part_query.</span></span><span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_db</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#skidl.part_query.search" title="Link to this definition">¶</a></dt>
 <dd><p>Print a list of parts with the regex terms within their name, alias, description or keywords.</p>
 <p>Searches through all available libraries for parts matching the given terms and prints
 the results to the console.</p>
@@ -136,6 +177,11 @@ Defaults to the currently configured tool.</p></li>
 Defaults to “{lib_name}: {part_name} ({description})”.</p></li>
 <li><p><strong>file</strong> (<em>file-like object</em><em>, </em><em>optional</em>) – The output stream to write results to.
 Defaults to sys.stdout.</p></li>
+<li><p><strong>use_db</strong> (<a class="reference external" href="https://docs.python.org/3.14/builtins/functions.html#bool" title="(in Python v3.14)"><em>bool</em></a><em>, </em><em>optional</em>) – If True (default), search the part search database,
+updating it from any changed libraries first.
+If False, skip the database and search the library
+files directly. That is much slower because every
+library is read on each call.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -196,7 +242,7 @@ Defaults to the currently configured tool.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="skidl.part_query.search_parts">
-<span class="sig-prename descclassname"><span class="pre">skidl.part_query.</span></span><span class="sig-name descname"><span class="pre">search_parts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#search_parts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.search_parts" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">skidl.part_query.</span></span><span class="sig-name descname"><span class="pre">search_parts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_db</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/part_query.html#search_parts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.part_query.search_parts" title="Link to this definition">¶</a></dt>
 <dd><p>Print a list of parts with the regex terms within their name, alias, description or keywords.</p>
 <p>Searches through all available libraries for parts matching the given terms and prints
 the results to the console.</p>
@@ -210,6 +256,11 @@ Defaults to the currently configured tool.</p></li>
 Defaults to “{lib_name}: {part_name} ({description})”.</p></li>
 <li><p><strong>file</strong> (<em>file-like object</em><em>, </em><em>optional</em>) – The output stream to write results to.
 Defaults to sys.stdout.</p></li>
+<li><p><strong>use_db</strong> (<a class="reference external" href="https://docs.python.org/3.14/builtins/functions.html#bool" title="(in Python v3.14)"><em>bool</em></a><em>, </em><em>optional</em>) – If True (default), search the part search database,
+updating it from any changed libraries first.
+If False, skip the database and search the library
+files directly. That is much slower because every
+library is read on each call.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -289,11 +340,18 @@ Defaults to the currently configured tool.</p></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.add_lib"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.add_lib()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.add_libs"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.add_libs()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.close"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.close()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.part_query.PartSearchDB.describe"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.describe()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.load_from_lib_search_paths"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.load_from_lib_search_paths()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.rmv_lib"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.rmv_lib()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.rmv_libs"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.rmv_libs()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.search"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.search()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.part_query.PartSearchDB.update_libs"><code class="docutils literal notranslate"><span class="pre">PartSearchDB.update_libs()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#skidl.part_query.PartSearchLibs"><code class="docutils literal notranslate"><span class="pre">PartSearchLibs</span></code></a><ul>
+<li><a class="reference internal" href="#skidl.part_query.PartSearchLibs.describe"><code class="docutils literal notranslate"><span class="pre">PartSearchLibs.describe()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.part_query.PartSearchLibs.load_from_lib_search_paths"><code class="docutils literal notranslate"><span class="pre">PartSearchLibs.load_from_lib_search_paths()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.part_query.PartSearchLibs.search"><code class="docutils literal notranslate"><span class="pre">PartSearchLibs.search()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#skidl.part_query.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
@@ -338,13 +396,13 @@ Defaults to the currently configured tool.</p></li>
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.part_query module</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

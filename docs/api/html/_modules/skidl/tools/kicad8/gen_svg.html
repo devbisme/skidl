@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.tools.kicad8.gen_svg &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.tools.kicad8.gen_svg &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.tools.kicad8.gen_svg</a></li> 
       </ul>
@@ -61,9 +61,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">skidl.schematic_netlist</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_generic_netlist</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">skidl.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">export_to_all</span>
 
-<span class="c1"># The KiCad version whose symbol graphics the drawing is based on.</span>
-<span class="n">TOOL_NAME</span> <span class="o">=</span> <span class="s2">&quot;kicad8&quot;</span>
-
 
 <div class="viewcode-block" id="gen_svg">
 <a class="viewcode-back" href="../../../../rst_output/skidl.tools.kicad8.gen_svg.html#skidl.tools.kicad8.gen_svg.gen_svg">[docs]</a>
@@ -75,7 +72,7 @@
 <span class="sd">    Args:</span>
 <span class="sd">        circuit (Circuit): The circuit to draw. Its nets should already be</span>
 <span class="sd">            merged, as ``Circuit.generate_svg()`` does before calling.</span>
-<span class="sd">        **kwargs: Passed on to schematizer: ``filepath``, ``top_name``,</span>
+<span class="sd">        **kwargs: Passed on to schematizer: ``tool``, ``filepath``, ``top_name``,</span>
 <span class="sd">            ``title``, and ``flatness`` (0.0 for a page per subcircuit,</span>
 <span class="sd">            1.0 for a single page).</span>
 
@@ -113,7 +110,7 @@
     <span class="p">)</span>
 
     <span class="k">try</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">netlist</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="n">TOOL_NAME</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">&quot;svg&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">netlist</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">&quot;svg&quot;</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="k">except</span> <span class="n">SchzPlacementFailure</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="c1"># Re-raise as SKiDL&#39;s own exception types so callers never have to</span>
         <span class="c1"># catch (or import) the other package&#39;s exceptions.</span>
@@ -152,14 +149,14 @@
         <li class="right" >
           <a href="../../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.tools.kicad8.gen_svg</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

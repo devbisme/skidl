@@ -7,11 +7,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>skidl.netlist_to_skidl module &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.netlist_to_skidl module &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/bizstyle.js"></script>
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.netlist_to_skidl module</a></li> 
       </ul>
     </div>  
@@ -190,6 +190,28 @@ including component instantiation, connections, and calls to child subcircuits.<
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="skidl.netlist_to_skidl.HierarchicalConverter.net_identifier">
+<span class="sig-name descname"><span class="pre">net_identifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">net_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../_modules/skidl/netlist_to_skidl.html#HierarchicalConverter.net_identifier"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.netlist_to_skidl.HierarchicalConverter.net_identifier" title="Link to this definition">¶</a></dt>
+<dd><p>Return a Python identifier for a net that is unique among all nets.</p>
+<p>legalize_name() can map different net names to the same identifier
+(e.g., “Net-(U2-T+)” and “Net-(U2-T-)”), which would silently merge
+the nets in the generated code. Names that collide with another net or
+with a reserved identifier (see reserved_identifiers()) get a numeric
+suffix.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>net_name</strong> (<a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)"><em>str</em></a>) – The original net name.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An identifier used for this net in every generated file.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="skidl.netlist_to_skidl.HierarchicalConverter.net_to_skidl">
 <span class="sig-name descname"><span class="pre">net_to_skidl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">net</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.14/builtins/functions.html#object" title="(in Python v3.14)"><span class="pre">object</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sheet</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#skidl.netlist_to_skidl.Sheet" title="skidl.netlist_to_skidl.Sheet"><span class="pre">Sheet</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a></span></span><a class="reference internal" href="../_modules/skidl/netlist_to_skidl.html#HierarchicalConverter.net_to_skidl"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.netlist_to_skidl.HierarchicalConverter.net_to_skidl" title="Link to this definition">¶</a></dt>
 <dd><p>Return a SKiDL connection string for a net within a given sheet.</p>
@@ -210,6 +232,28 @@ including component instantiation, connections, and calls to child subcircuits.<
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="skidl.netlist_to_skidl.HierarchicalConverter.reserved_identifiers">
+<span class="sig-name descname"><span class="pre">reserved_identifiers</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.14/library/typing.html#typing.Set" title="(in Python v3.14)"><span class="pre">Set</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/skidl/netlist_to_skidl.html#HierarchicalConverter.reserved_identifiers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.netlist_to_skidl.HierarchicalConverter.reserved_identifiers" title="Link to this definition">¶</a></dt>
+<dd><p>Return the identifiers that a net variable must not use.</p>
+<p>Nets, components, sheet functions and everything imported by
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">skidl</span> <span class="pre">import</span> <span class="pre">*</span></code> share one namespace in the generated code, so a
+net with any of these names would silently replace (or be replaced by)
+the other object. The set is cached after the first call.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><dl class="simple">
+<dt>Python keywords, names exported by <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">skidl</span> <span class="pre">import</span> <span class="pre">*</span></code>,</dt><dd><p>legalized component refs, and legalized sheet names.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Set[<a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#str" title="(in Python v3.14)">str</a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -497,7 +541,9 @@ If None, files are not written.</p></li>
 <li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.find_lowest_common_ancestor"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.find_lowest_common_ancestor()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.generate_main_code"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.generate_main_code()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.generate_sheet_code"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.generate_sheet_code()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.net_identifier"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.net_identifier()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.net_to_skidl"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.net_to_skidl()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.netlist_to_skidl.HierarchicalConverter.reserved_identifiers"><code class="docutils literal notranslate"><span class="pre">HierarchicalConverter.reserved_identifiers()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#skidl.netlist_to_skidl.NetSexp"><code class="docutils literal notranslate"><span class="pre">NetSexp</span></code></a></li>
@@ -560,13 +606,13 @@ If None, files are not written.</p></li>
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.netlist_to_skidl module</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

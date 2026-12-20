@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.pin &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.pin &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.pin</a></li> 
       </ul>
@@ -66,6 +66,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">total_ordering</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">active_logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.net</span><span class="w"> </span><span class="kn">import</span> <span class="n">NCNet</span><span class="p">,</span> <span class="n">Net</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.skidlbaseobj</span><span class="w"> </span><span class="kn">import</span> <span class="n">ERROR</span><span class="p">,</span> <span class="n">OK</span><span class="p">,</span> <span class="n">WARNING</span><span class="p">,</span> <span class="n">SkidlBaseObject</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">expand_buses</span><span class="p">,</span>
@@ -565,29 +566,47 @@
                 <span class="sa">f</span><span class="s2">&quot;Can&#39;t make a negative number (</span><span class="si">{</span><span class="n">num_copies</span><span class="si">}</span><span class="s2">) of copies of a pin!&quot;</span><span class="p">,</span>
             <span class="p">)</span>
 
-        <span class="c1"># Skip some Pin attributes that would cause an infinite recursion exception</span>
-        <span class="c1"># or naming clashes.</span>
-        <span class="n">skip_attrs</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;nets&quot;</span><span class="p">,</span> <span class="s2">&quot;num&quot;</span><span class="p">)</span>
+        <span class="c1"># Don&#39;t copy the nets (the copy is connected below). Don&#39;t copy the part</span>
+        <span class="c1"># either if one is given for the copy: copying a Part clones it, and</span>
+        <span class="c1"># Part.copy() gives each pin copy its new part. With no part given, the</span>
+        <span class="c1"># clone is kept so the copy isn&#39;t equal to the original pin.</span>
+        <span class="n">skip_attrs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;nets&quot;</span><span class="p">}</span>
+        <span class="k">if</span> <span class="s2">&quot;part&quot;</span> <span class="ow">in</span> <span class="n">attribs</span><span class="p">:</span>
+            <span class="n">skip_attrs</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">&quot;part&quot;</span><span class="p">)</span>
 
         <span class="n">copies</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_copies</span><span class="p">):</span>
 
-            <span class="c1"># Create a new pin to store the copy.</span>
-            <span class="n">cpy</span> <span class="o">=</span> <span class="n">Pin</span><span class="p">()</span>
-
-            <span class="c1"># Copy stuff from the original pin to the copy.</span>
+            <span class="c1"># Create the copy by filling its attribute dict directly. This gives</span>
+            <span class="c1"># the same result as creating a Pin() and setting each attribute,</span>
+            <span class="c1"># without running Pin.__init__ and the property setters for every</span>
+            <span class="c1"># attribute, which made copying a part&#39;s pins slow.</span>
+            <span class="n">cpy</span> <span class="o">=</span> <span class="n">Pin</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="n">Pin</span><span class="p">)</span>
+            <span class="n">cpy_dict</span> <span class="o">=</span> <span class="n">cpy</span><span class="o">.</span><span class="vm">__dict__</span>
             <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
                 <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">skip_attrs</span><span class="p">:</span>
                     <span class="k">continue</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
                     <span class="c1"># Copy the list with shallow copies of its items to the copy.</span>
-                    <span class="nb">setattr</span><span class="p">(</span><span class="n">cpy</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">copy</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="nb">setattr</span><span class="p">(</span><span class="n">cpy</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+                    <span class="n">v</span> <span class="o">=</span> <span class="n">copy</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                <span class="n">cpy_dict</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+            <span class="n">cpy_dict</span><span class="p">[</span><span class="s2">&quot;nets&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 
-            <span class="c1"># Copy gets the same pin number if the source is an actual pin.</span>
-            <span class="c1"># Otherwise, the copy will keep the random pin number it was given</span>
-            <span class="c1"># when it was created.</span>
+            <span class="c1"># Fill in anything Pin() sets that the original pin lacks.</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="p">(</span><span class="s2">&quot;fields&quot;</span><span class="p">,</span> <span class="p">{}),</span>
+                <span class="p">(</span><span class="s2">&quot;part&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">&quot;_name&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">&quot;stub&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">&quot;do_erc&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">&quot;func&quot;</span><span class="p">,</span> <span class="n">pin_types</span><span class="o">.</span><span class="n">UNSPEC</span><span class="p">),</span>
+            <span class="p">):</span>
+                <span class="n">cpy_dict</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s2">&quot;_num&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cpy_dict</span><span class="p">:</span>
+                <span class="n">cpy</span><span class="o">.</span><span class="n">num</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">MAX_PIN_NUM</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">maxsize</span><span class="p">)</span>
+
+            <span class="c1"># Set the number again through its setter if the source is an actual</span>
+            <span class="c1"># pin. Otherwise the copy keeps the source&#39;s random pin number.</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_assigned</span><span class="p">():</span>
                 <span class="n">cpy</span><span class="o">.</span><span class="n">num</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">num</span>
 
@@ -636,8 +655,6 @@
 <span class="sd">            ValueError: If pin is connected to both normal and no-connect nets</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.net</span><span class="w"> </span><span class="kn">import</span> <span class="n">NCNet</span><span class="p">,</span> <span class="n">Net</span>
-
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">nets</span><span class="p">:</span>
             <span class="c1"># This pin is not connected to any nets.</span>
             <span class="k">return</span> <span class="kc">False</span>
@@ -680,7 +697,6 @@
 <span class="sd">            ValueError: If attempting to check attachment to an invalid object type</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.net</span><span class="w"> </span><span class="kn">import</span> <span class="n">Net</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.pin</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pin</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.bus</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bus</span>
 
@@ -740,8 +756,6 @@
 <span class="sd">                n = Net()     # Create a net.</span>
 <span class="sd">                p += net      # Connect the net to the pin.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.net</span><span class="w"> </span><span class="kn">import</span> <span class="n">Net</span>
 
         <span class="c1"># Go through all the pins and/or nets and connect them to this pin.</span>
         <span class="k">for</span> <span class="n">pn</span> <span class="ow">in</span> <span class="n">expand_buses</span><span class="p">(</span><span class="n">flatten</span><span class="p">(</span><span class="n">pins_nets_buses</span><span class="p">)):</span>
@@ -995,7 +1009,10 @@
 <span class="sd">        Delete the pin number.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">aliases</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_num</span><span class="p">)</span>
+            <span class="c1"># Remove the alias the setter added for this number, which has a</span>
+            <span class="c1"># &quot;p&quot; prefix. (A bare-number alias may be the pin&#39;s name.)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">aliases</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;p</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_num</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_num</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
             <span class="k">pass</span>
@@ -1209,14 +1226,14 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.pin</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

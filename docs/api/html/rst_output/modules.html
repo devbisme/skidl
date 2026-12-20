@@ -7,11 +7,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>skidl &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/bizstyle.js"></script>
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl</a></li> 
       </ul>
     </div>  
@@ -163,6 +163,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="skidl.part_query.html">skidl.part_query module</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="skidl.part_query.html#skidl.part_query.PartSearchDB"><code class="docutils literal notranslate"><span class="pre">PartSearchDB</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="skidl.part_query.html#skidl.part_query.PartSearchLibs"><code class="docutils literal notranslate"><span class="pre">PartSearchLibs</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.part_query.html#skidl.part_query.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.part_query.html#skidl.part_query.search_footprints"><code class="docutils literal notranslate"><span class="pre">search_footprints()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.part_query.html#skidl.part_query.search_footprints_iter"><code class="docutils literal notranslate"><span class="pre">search_footprints_iter()</span></code></a></li>
@@ -204,6 +205,7 @@
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.empty_footprint_handler"><code class="docutils literal notranslate"><span class="pre">empty_footprint_handler()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.erc_assert"><code class="docutils literal notranslate"><span class="pre">erc_assert()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.generate_dot"><code class="docutils literal notranslate"><span class="pre">generate_dot()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.generate_generic_netlist"><code class="docutils literal notranslate"><span class="pre">generate_generic_netlist()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.generate_graph"><code class="docutils literal notranslate"><span class="pre">generate_graph()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.generate_netlist"><code class="docutils literal notranslate"><span class="pre">generate_netlist()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.skidl.html#skidl.skidl.generate_pcb"><code class="docutils literal notranslate"><span class="pre">generate_pcb()</span></code></a></li>
@@ -249,6 +251,7 @@
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.norecurse"><code class="docutils literal notranslate"><span class="pre">norecurse()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.num_to_chars"><code class="docutils literal notranslate"><span class="pre">num_to_chars()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.opened"><code class="docutils literal notranslate"><span class="pre">opened()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.parse_pin_names"><code class="docutils literal notranslate"><span class="pre">parse_pin_names()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.reset_get_unique_name"><code class="docutils literal notranslate"><span class="pre">reset_get_unique_name()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.rmv_attr"><code class="docutils literal notranslate"><span class="pre">rmv_attr()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="skidl.utilities.html#skidl.utilities.rmv_iadd"><code class="docutils literal notranslate"><span class="pre">rmv_iadd()</span></code></a></li>
@@ -306,13 +309,13 @@
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

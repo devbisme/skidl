@@ -1,5 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>SKiDL - posts</title><link href="/skidl/" rel="alternate"/><link href="/skidl/feeds/posts.atom.xml" rel="self"/><id>/skidl/</id><updated>2026-10-16T00:00:00-04:00</updated><entry><title>SKiDL 3.0.0 Release</title><link href="/skidl/skidl-three-dot-zero-dot-zero-release-2026-10-16.html" rel="alternate"/><published>2026-10-16T00:00:00-04:00</published><updated>2026-10-16T00:00:00-04:00</updated><author><name>Dave Vandenbout</name></author><id>tag:None,2026-10-16:/skidl/skidl-three-dot-zero-dot-zero-release-2026-10-16.html</id><summary type="html">&lt;p&gt;Today marks the release of SKiDL version &lt;strong&gt;3.0.0&lt;/strong&gt;. The major version bump reflects
+<feed xmlns="http://www.w3.org/2005/Atom"><title>SKiDL - posts</title><link href="/skidl/" rel="alternate"/><link href="/skidl/feeds/posts.atom.xml" rel="self"/><id>/skidl/</id><updated>2026-12-20T00:00:00-05:00</updated><entry><title>SKiDL 3.1.0 Release</title><link href="/skidl/skidl-three-dot-one-dot-zero-release-2026-12-20.html" rel="alternate"/><published>2026-12-20T00:00:00-05:00</published><updated>2026-12-20T00:00:00-05:00</updated><author><name>Dave Vandenbout</name></author><id>tag:None,2026-12-20:/skidl/skidl-three-dot-one-dot-zero-release-2026-12-20.html</id><summary type="html">&lt;p&gt;Well, SKiDL &lt;strong&gt;3.1.0&lt;/strong&gt; is out. Nothing got ripped out and moved into its own package
+this time (that was 3.0.0). Mostly, SKiDL got faster. It also got easier to point at your
+KiCad libraries, picked up a few SPICE features, and lost some bugs.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;It's faster …&lt;/strong&gt;&lt;/p&gt;</summary><content type="html">&lt;p&gt;Well, SKiDL &lt;strong&gt;3.1.0&lt;/strong&gt; is out. Nothing got ripped out and moved into its own package
+this time (that was 3.0.0). Mostly, SKiDL got faster. It also got easier to point at your
+KiCad libraries, picked up a few SPICE features, and lost some bugs.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;It's faster.&lt;/strong&gt; I timed a test circuit of 800 resistor-capacitor pairs plus eight STM32s:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Building the circuit went from 3.1 seconds to 1.4 seconds, and ERC went from 0.68 seconds
+  to 0.11 seconds.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;import skidl&lt;/code&gt; used to load InSpice (which drags in matplotlib) even if you never simulated
+  anything. Now that waits until you use SPICE, so the import dropped from 0.65 seconds to
+  0.13 seconds and memory from 81 MB to 32 MB.&lt;/li&gt;
+&lt;li&gt;Connecting lots of pins to one net was quadratic: 4,000 pins on a single net took
+  22 seconds. Now it takes 0.35 seconds. (Big boards have big ground nets.)&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;Circuit.get_nets()&lt;/code&gt;, merging net names and copying parts are all faster, too.&lt;/li&gt;
+&lt;li&gt;SKiDL now requires &lt;code&gt;simp_sexp&lt;/code&gt; 0.3.3, which parses KiCad files about four times faster
+  and writes netlists about three times faster.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Finding your libraries.&lt;/strong&gt; Each KiCad tool still looks for its own &lt;code&gt;KICADxx_SYMBOL_DIR&lt;/code&gt;
+environment variable, but now it falls back to &lt;code&gt;KICAD_SYMBOL_DIR&lt;/code&gt; if that isn't set.
+So one variable can serve every KiCad version you have installed.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Part searching.&lt;/strong&gt; &lt;code&gt;skidl-part-search&lt;/code&gt; has two new options:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;--show-sources&lt;/code&gt; tells you which tool, library directories and search database it's using.
+  That's handy when a search comes back empty and you don't know why.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;--no-db&lt;/code&gt; skips the database and searches the libraries directly. It's slow (about
+  45 seconds per search versus 2.5 seconds with the database, on my machine), but it always
+  sees the libraries as they are right now. &lt;code&gt;search_parts()&lt;/code&gt; has a matching &lt;code&gt;use_db&lt;/code&gt; argument.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;I also fixed a bug that made the database re-read some libraries on every search.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;SPICE.&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;V&lt;/code&gt; and &lt;code&gt;I&lt;/code&gt; sources accept an &lt;code&gt;ac_value&lt;/code&gt; alongside their DC value for AC analysis.&lt;/li&gt;
+&lt;li&gt;Generated netlists include &lt;code&gt;.option rshunt=1e12&lt;/code&gt;, which puts a huge resistance from every
+  node to ground so a floating node doesn't make the circuit matrix singular. That's an
+  ngspice option, which is the simulator SKiDL normally drives.&lt;/li&gt;
+&lt;li&gt;Subcircuits keep their node order when a pin is left unconnected, and a pin with no
+  matching SPICE pin now logs an error instead of crashing with a &lt;code&gt;NameError&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Other stuff.&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;Circuit.generate_generic_netlist()&lt;/code&gt; writes the netlist SKiDL hands to &lt;code&gt;schematizer&lt;/code&gt;
+  into a file, so you can see what the schematic generator is working from.&lt;/li&gt;
+&lt;li&gt;KiCad footprint library tables with quoted &lt;code&gt;type&lt;/code&gt; fields now load.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;netlist_to_skidl&lt;/code&gt; keeps net variables distinct from each other and from reserved names (#332).&lt;/li&gt;
+&lt;li&gt;Pins no longer carry around stale &lt;code&gt;p&amp;lt;number&amp;gt;&lt;/code&gt; aliases left over from earlier pin numbers.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Thanks to GitHub users &lt;a href="https://github.com/PohpeDJH"&gt;PohpeDJH&lt;/a&gt;,
+&lt;a href="https://github.com/anirudh12032008"&gt;anirudh12032008&lt;/a&gt;,
+&lt;a href="https://github.com/dulong-lab"&gt;dulong-lab&lt;/a&gt;,
+&lt;a href="https://github.com/umutKaracelebi"&gt;umutKaracelebi&lt;/a&gt; and
+&lt;a href="https://github.com/3more102"&gt;3more102&lt;/a&gt; for their contributions to this release.&lt;/p&gt;
+&lt;p&gt;See &lt;a href="https://github.com/devbisme/skidl/blob/master/HISTORY.md"&gt;SKiDL's complete history&lt;/a&gt; for all the changes
+made in each release.&lt;/p&gt;
+&lt;p&gt;Now you'll have more time to wait for your schematics to generate.&lt;/p&gt;</content><category term="posts"/></entry><entry><title>SKiDL 3.0.0 Release</title><link href="/skidl/skidl-three-dot-zero-dot-zero-release-2026-10-16.html" rel="alternate"/><published>2026-10-16T00:00:00-04:00</published><updated>2026-10-16T00:00:00-04:00</updated><author><name>Dave Vandenbout</name></author><id>tag:None,2026-10-16:/skidl/skidl-three-dot-zero-dot-zero-release-2026-10-16.html</id><summary type="html">&lt;p&gt;Today marks the release of SKiDL version &lt;strong&gt;3.0.0&lt;/strong&gt;. The major version bump reflects
 a structural change: schematic generation no longer lives inside SKiDL.&lt;/p&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Schematics moved to &lt;a href="https://pypi.org/project/schematizer/"&gt;schematizer&lt;/a&gt;.&lt;/strong&gt;

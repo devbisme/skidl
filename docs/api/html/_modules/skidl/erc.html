@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.erc &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.erc &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.erc</a></li> 
       </ul>
@@ -76,8 +76,6 @@
 <span class="sd">        circuit (Circuit): The circuit to check for rule violations.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.net</span><span class="w"> </span><span class="kn">import</span> <span class="n">Net</span>
-
     <span class="c1"># Check the nets for errors:</span>
     <span class="c1">#   1. Merge all multi-segment nets.</span>
     <span class="c1">#   2. Find the set of unique net names.</span>
@@ -85,9 +83,16 @@
     <span class="c1"># This prevents flagging the same error multiple times by running</span>
     <span class="c1"># ERC on different segments of a multi-segment net.</span>
     <span class="n">circuit</span><span class="o">.</span><span class="n">merge_net_names</span><span class="p">()</span>
-    <span class="n">net_names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">([</span><span class="n">net</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">circuit</span><span class="o">.</span><span class="n">nets</span><span class="p">])</span>
+
+    <span class="c1"># Map each name to the first net that has it, ignoring case as Net.get()</span>
+    <span class="c1"># does. Building this in one pass avoids a scan of every net per name.</span>
+    <span class="n">first_net</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">circuit</span><span class="o">.</span><span class="n">nets</span><span class="p">:</span>
+        <span class="n">first_net</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">net</span><span class="p">)</span>
+
+    <span class="n">net_names</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">circuit</span><span class="o">.</span><span class="n">nets</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">net_names</span><span class="p">:</span>
-        <span class="n">Net</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">circuit</span><span class="o">=</span><span class="n">circuit</span><span class="p">)</span><span class="o">.</span><span class="n">ERC</span><span class="p">()</span>
+        <span class="n">first_net</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span><span class="o">.</span><span class="n">ERC</span><span class="p">()</span>
 
     <span class="c1"># Check parts &amp; interfaces for errors:</span>
     <span class="k">for</span> <span class="n">piece</span> <span class="ow">in</span> <span class="n">circuit</span><span class="o">.</span><span class="n">parts</span> <span class="o">+</span> <span class="n">circuit</span><span class="o">.</span><span class="n">interfaces</span><span class="p">:</span>
@@ -220,14 +225,14 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.erc</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

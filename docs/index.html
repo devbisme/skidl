@@ -251,17 +251,29 @@ do the PCB layout:</p>
 for SKiDL to play with.
 Some possible options are to do a full install of <a href="http://kicad.org/">KiCad</a> or
 to install only the <a href="https://gitlab.com/kicad/libraries/kicad-symbols">KiCad libraries</a>.</p>
-<p>Then, you'll need to set an environment variable so SKiDL can find the libraries.
-For Windows, do this:</p>
-<div class="highlight"><pre><span></span><code>set KICAD_SYMBOL_DIR=C:\Program Files\KiCad\share\kicad\kicad-symbols
+<p>Set the symbol directory for the KiCad version you use with the
+<code>KICAD5_SYMBOL_DIR</code> through <code>KICAD10_SYMBOL_DIR</code> environment variable for KiCad 5
+through 10. If the variable for a version isn't set, SKiDL uses
+<code>KICAD_SYMBOL_DIR</code> instead, so one directory can serve every version.</p>
+<p>For example, on Windows with KiCad 10 (Command Prompt):</p>
+<div class="highlight"><pre><span></span><code><span class="k">set</span> <span class="s2">&quot;KICAD10_SYMBOL_DIR=C:\Program Files\KiCad\10.0\share\kicad\symbols&quot;</span>
+skidl-part-search --tool kicad10 opamp
 </code></pre></div>
 
-<p>And for linux-type OSes, define the environment variable in your <code>.bashrc</code> like so:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">KICAD_SYMBOL_DIR</span><span class="o">=</span><span class="s2">&quot;/usr/share/kicad/library&quot;</span>
+<p>On Linux with KiCad 10:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">KICAD10_SYMBOL_DIR</span><span class="o">=</span><span class="s2">&quot;/usr/share/kicad/symbols&quot;</span>
+skidl-part-search<span class="w"> </span>--tool<span class="w"> </span>kicad10<span class="w"> </span>opamp
 </code></pre></div>
 
-<p><strong>These paths are OS-dependent</strong>, so launch KiCAD and click <code>Preferences-&gt;Configure Paths</code>
-to reveal the needed paths.</p>
+<p>On macOS with a standard KiCad 10 installation, the symbol directory is
+typically <code>/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols</code>.
+These paths depend on your installation. In KiCad, open <strong>Preferences &gt;
+Configure Paths</strong> to check the actual symbol directory. SKiDL warns about each
+KiCad version for which neither variable is set. Those warnings do not prevent a
+search using the version you selected.</p>
+<p>If you have stored a <a href="#configuration-file">configuration file</a> that contains
+<code>lib_search_paths</code>, the paths in that file are used instead of these
+environment variables.</p>
 <h1 id="basic-usage">Basic Usage</h1>
 <p>This is the minimum that you need to know to design electronic circuitry
 using SKiDL:</p>
@@ -1570,8 +1582,9 @@ This allows grouping of components into logical sections, but unlike the other a
 
 <h2 id="libraries">Libraries</h2>
 <p>As you've already seen, SKiDL gets its parts from <em>part libraries</em>.
-By default, SKiDL finds the libraries provided by KiCad (using the <code>KICAD_SYMBOL_DIR</code>
-environment variable), so if that's all you need then you're all set.</p>
+SKiDL looks for KiCad libraries in the symbol directory configured for the
+selected tool (for example, <code>KICAD10_SYMBOL_DIR</code> for <code>KICAD10</code>), or in
+<code>KICAD_SYMBOL_DIR</code> if that isn't set.</p>
 <p>Currently, SKiDL supports the library formats for the following ECAD tools:</p>
 <ul>
 <li><code>KICAD5</code>: Schematic part libraries for KiCad version 5.</li>

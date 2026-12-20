@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+		<title>SKiDL &mdash; SKiDL 3.1.0 Release</title>
+		<meta charset="utf-8" />
+		<link rel="profile" href="http://gmpg.org/xfn/11" />
+		<link rel="stylesheet" type="text/css" href="/skidl/theme/css/style.css" />
+		<link rel='stylesheet' id='oswald-css'  href='http://fonts.googleapis.com/css?family=Oswald&#038;ver=3.3.2' type='text/css' media='all' />
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Oswald&family=Roboto+Condensed&display=swap" rel="stylesheet">
+		<!-- <style type="text/css">
+			body.custom-background { background-color: #f5f5f5; }
+		</style> -->
+		<link rel="alternate" type="application/atom+xml"
+			title="SKiDL — Flux Atom"
+			href="/skidl/" />
+		<!--[if lte IE 8]><script src="/skidl/theme/js/html5shiv.js"></script><![endif]-->
+</head>
+
+<body class="home blog custom-background " >
+	<div id="container">
+		<div id="header">
+				<h1 id="site-title"><a href="/skidl"><img src="/skidl/images/banner.png" width="100%"></a></h1>
+				<!-- <h1 id="site-title"><a href="/skidl">SKiDL</a></h1> -->
+		</div><!-- /#banner -->
+
+		<div id="menu">
+			<div class="menu-navigation-container">
+				<ul id="menu-navigation" class="menu">
+						<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://github.com/devbisme/skidl">Github</a></li>
+						<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://github.com/devbisme/skidl/discussions">Forum</a></li>
+						<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="/skidl/category/posts.html">Blog</a></li>
+						<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="/skidl/api/html/index.html">API</a></li>
+						<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="/skidl/">Home</a></li>
+
+				</ul>
+			</div> <!--/#menu-navigation-container-->
+		</div><!-- /#menu -->
+
+		<div class="page-title">
+		</div>
+
+		<div id="contents">
+
+<div class="post type-post status-publish format-standard hentry category-general" id="post">
+	<div class="entry-meta">
+		<span class="date"><a href="/skidl/skidl-three-dot-one-dot-zero-release-2026-12-20.html">Sun 20 December 2026</a></span>
+		/
+		<span class="byline"><a href="/skidl/author/dave-vandenbout.html">Dave Vandenbout</a></span>
+	</div> <!-- /#entry-meta -->
+	<div class="main">
+		<h2 class="entry-title">
+			<a href="/skidl/skidl-three-dot-one-dot-zero-release-2026-12-20.html" title="Permalink to SKiDL 3.1.0 Release" rel="bookmark">SKiDL 3.1.0 Release</a>
+		</h2>
+		<div class="entry-content">
+			<p>Well, SKiDL <strong>3.1.0</strong> is out. Nothing got ripped out and moved into its own package
+this time (that was 3.0.0). Mostly, SKiDL got faster. It also got easier to point at your
+KiCad libraries, picked up a few SPICE features, and lost some bugs.</p>
+<p><strong>It's faster.</strong> I timed a test circuit of 800 resistor-capacitor pairs plus eight STM32s:</p>
+<ul>
+<li>Building the circuit went from 3.1 seconds to 1.4 seconds, and ERC went from 0.68 seconds
+  to 0.11 seconds.</li>
+<li><code>import skidl</code> used to load InSpice (which drags in matplotlib) even if you never simulated
+  anything. Now that waits until you use SPICE, so the import dropped from 0.65 seconds to
+  0.13 seconds and memory from 81 MB to 32 MB.</li>
+<li>Connecting lots of pins to one net was quadratic: 4,000 pins on a single net took
+  22 seconds. Now it takes 0.35 seconds. (Big boards have big ground nets.)</li>
+<li><code>Circuit.get_nets()</code>, merging net names and copying parts are all faster, too.</li>
+<li>SKiDL now requires <code>simp_sexp</code> 0.3.3, which parses KiCad files about four times faster
+  and writes netlists about three times faster.</li>
+</ul>
+<p><strong>Finding your libraries.</strong> Each KiCad tool still looks for its own <code>KICADxx_SYMBOL_DIR</code>
+environment variable, but now it falls back to <code>KICAD_SYMBOL_DIR</code> if that isn't set.
+So one variable can serve every KiCad version you have installed.</p>
+<p><strong>Part searching.</strong> <code>skidl-part-search</code> has two new options:</p>
+<ul>
+<li><code>--show-sources</code> tells you which tool, library directories and search database it's using.
+  That's handy when a search comes back empty and you don't know why.</li>
+<li><code>--no-db</code> skips the database and searches the libraries directly. It's slow (about
+  45 seconds per search versus 2.5 seconds with the database, on my machine), but it always
+  sees the libraries as they are right now. <code>search_parts()</code> has a matching <code>use_db</code> argument.</li>
+</ul>
+<p>I also fixed a bug that made the database re-read some libraries on every search.</p>
+<p><strong>SPICE.</strong></p>
+<ul>
+<li><code>V</code> and <code>I</code> sources accept an <code>ac_value</code> alongside their DC value for AC analysis.</li>
+<li>Generated netlists include <code>.option rshunt=1e12</code>, which puts a huge resistance from every
+  node to ground so a floating node doesn't make the circuit matrix singular. That's an
+  ngspice option, which is the simulator SKiDL normally drives.</li>
+<li>Subcircuits keep their node order when a pin is left unconnected, and a pin with no
+  matching SPICE pin now logs an error instead of crashing with a <code>NameError</code>.</li>
+</ul>
+<p><strong>Other stuff.</strong></p>
+<ul>
+<li><code>Circuit.generate_generic_netlist()</code> writes the netlist SKiDL hands to <code>schematizer</code>
+  into a file, so you can see what the schematic generator is working from.</li>
+<li>KiCad footprint library tables with quoted <code>type</code> fields now load.</li>
+<li><code>netlist_to_skidl</code> keeps net variables distinct from each other and from reserved names (#332).</li>
+<li>Pins no longer carry around stale <code>p&lt;number&gt;</code> aliases left over from earlier pin numbers.</li>
+</ul>
+<p>Thanks to GitHub users <a href="https://github.com/PohpeDJH">PohpeDJH</a>,
+<a href="https://github.com/anirudh12032008">anirudh12032008</a>,
+<a href="https://github.com/dulong-lab">dulong-lab</a>,
+<a href="https://github.com/umutKaracelebi">umutKaracelebi</a> and
+<a href="https://github.com/3more102">3more102</a> for their contributions to this release.</p>
+<p>See <a href="https://github.com/devbisme/skidl/blob/master/HISTORY.md">SKiDL's complete history</a> for all the changes
+made in each release.</p>
+<p>Now you'll have more time to wait for your schematics to generate.</p>
+		</div> <!--/#entry-content-->
+	</div> <!--/#main-->
+</div>  <!--/#post-->
+
+		</div>
+
+		<div id="footer">
+			<p> </p>
+		</div><!-- /#footer -->
+	</div><!-- /#container -->
+	<div style="display:none"></div>
+</body>
+</html>

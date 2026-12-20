@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.circuit &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.circuit &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.circuit</a></li> 
       </ul>
@@ -717,6 +717,8 @@
 <span class="sd">        &quot;&quot;&quot;</span>
 
         <span class="n">distinct_nets</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="c1"># All the nets that are connected to the nets in distinct_nets.</span>
+        <span class="n">attached_nets</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">nets</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">net</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">NC</span><span class="p">:</span>
                 <span class="c1"># Exclude no-connect net.</span>
@@ -724,14 +726,13 @@
             <span class="k">if</span> <span class="ow">not</span> <span class="n">net</span><span class="o">.</span><span class="n">pins</span><span class="p">:</span>
                 <span class="c1"># Exclude empty nets with no attached pins.</span>
                 <span class="k">continue</span>
-            <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">distinct_nets</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">attached_nets</span><span class="p">:</span>
                 <span class="c1"># Exclude net if its already attached to a previously selected net.</span>
-                <span class="k">if</span> <span class="n">net</span><span class="o">.</span><span class="n">is_attached</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
-                    <span class="k">break</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="c1"># This net is not attached to any of the other distinct nets,</span>
-                <span class="c1"># so it is also distinct.</span>
-                <span class="n">distinct_nets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="c1"># This net is not attached to any of the other distinct nets,</span>
+            <span class="c1"># so it is also distinct.</span>
+            <span class="n">distinct_nets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+            <span class="n">attached_nets</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">nets</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">distinct_nets</span></div>
 
 
@@ -744,9 +745,17 @@
 <span class="sd">        This ensures that connected nets share a common name.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
+        <span class="c1"># Each group of connected segments only needs its names merged once:</span>
+        <span class="c1"># afterwards they all share one name, so a later call on another</span>
+        <span class="c1"># segment of the group would redo the work and change nothing.</span>
+        <span class="n">merged_nets</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">nets</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">nets</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="n">net</span><span class="o">.</span><span class="n">merge_names</span><span class="p">()</span></div>
+            <span class="k">if</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">merged_nets</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">segments</span> <span class="o">=</span> <span class="n">net</span><span class="o">.</span><span class="n">nets</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">net</span><span class="o">.</span><span class="n">merge_names</span><span class="p">()</span>
+                <span class="n">merged_nets</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Circuit.merge_nets">
@@ -898,7 +907,7 @@
         <span class="c1">#     Get EDA tool the netlist will be generated for.</span>
         <span class="c1">#     Get file the netlist will be stored in (if any).</span>
         <span class="c1">#     Get flag controlling the generation of a backup library.</span>
-        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">())</span>
         <span class="n">file_</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;file_&quot;</span><span class="p">,</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;file&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
         <span class="n">do_backup</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;do_backup&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
@@ -954,7 +963,7 @@
         <span class="c1">#     Get file the netlist will be stored in (if any).</span>
         <span class="c1">#     Get flag controlling the generation of a backup library.</span>
         <span class="c1">#     Get list of footprint libraries.</span>
-        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">())</span>
         <span class="n">file_</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;file_&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">do_backup</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;do_backup&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
         <span class="n">fp_libs</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;fp_libs&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -992,7 +1001,7 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">merge_net_names</span><span class="p">()</span>
 
-        <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span>
+        <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">()</span>
         <span class="n">netlist</span> <span class="o">=</span> <span class="n">tool_modules</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span><span class="o">.</span><span class="n">gen_xml</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">no_files</span><span class="p">:</span>
@@ -1000,6 +1009,51 @@
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">netlist</span><span class="p">)</span>
 
         <span class="n">active_logger</span><span class="o">.</span><span class="n">report_summary</span><span class="p">(</span><span class="s2">&quot;generating XML&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">netlist</span></div>
+
+
+<div class="viewcode-block" id="Circuit.generate_generic_netlist">
+<a class="viewcode-back" href="../../rst_output/skidl.circuit.html#skidl.circuit.Circuit.generate_generic_netlist">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_generic_netlist</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">top_name</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Generate the generic, tool-neutral netlist that schematic generation</span>
+<span class="sd">        hands to the ``schematizer`` package.</span>
+
+<span class="sd">        The resulting JSON file can be fed to ``schematizer`` directly (e.g.</span>
+<span class="sd">        ``schematizer mydesign.json -t kicad9``) to draw the circuit without</span>
+<span class="sd">        re-running the SKiDL script.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            file_ (str or file object, optional): File to write the JSON data to.</span>
+<span class="sd">                Defaults to the script name with a ``.json`` extension.</span>
+<span class="sd">            title (str, optional): Schematic title carried through to schematizer.</span>
+<span class="sd">            top_name (str, optional): Top-of-hierarchy name for output filenames.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            dict: The generic netlist document.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.schematic_netlist</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_generic_netlist</span>
+
+        <span class="c1"># Reset the counters to clear any warnings/errors from previous run.</span>
+        <span class="n">active_logger</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+        <span class="n">active_logger</span><span class="o">.</span><span class="n">warning</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+
+        <span class="c1"># Same net preparation generate_schematic() does, so the document</span>
+        <span class="c1"># matches what schematizer would receive from it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">merge_net_names</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">merge_nets</span><span class="p">()</span>
+
+        <span class="n">netlist</span> <span class="o">=</span> <span class="n">build_generic_netlist</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">top_name</span><span class="o">=</span><span class="n">top_name</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">no_files</span><span class="p">:</span>
+            <span class="k">with</span> <span class="n">opened</span><span class="p">(</span><span class="n">file_</span> <span class="ow">or</span> <span class="p">(</span><span class="n">get_script_name</span><span class="p">()</span> <span class="o">+</span> <span class="s2">&quot;.json&quot;</span><span class="p">),</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">netlist</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+        <span class="n">active_logger</span><span class="o">.</span><span class="n">report_summary</span><span class="p">(</span><span class="s2">&quot;generating generic netlist&quot;</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">netlist</span></div>
 
@@ -1061,7 +1115,8 @@
         <span class="n">active_logger</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
         <span class="n">active_logger</span><span class="o">.</span><span class="n">warning</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 
-        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">())</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;tool&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tool</span>  <span class="c1"># Make sure the tool is in the kwargs for gen_svg().</span>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">gen_svg</span> <span class="o">=</span> <span class="n">tool_modules</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span><span class="o">.</span><span class="n">gen_svg</span>
@@ -1106,7 +1161,6 @@
 
 <span class="sd">        Args:</span>
 <span class="sd">            **kwargs: Arguments for the schematic generator including:</span>
-<span class="sd">                empty_footprint_handler (function, optional): Custom handler for parts without footprints.</span>
 <span class="sd">                tool (str, optional): The EDA tool to generate the schematic for.</span>
 <span class="sd">                    KiCad 6 through 10 are supported. KiCad 5 is not: it needs</span>
 <span class="sd">                    the legacy EESCHEMA ``.sch`` format, so passing ``KICAD5``</span>
@@ -1121,7 +1175,8 @@
         <span class="n">active_logger</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
         <span class="n">active_logger</span><span class="o">.</span><span class="n">warning</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 
-        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">tool</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;tool&quot;</span><span class="p">,</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">())</span>
+        <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;tool&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">tool</span>  <span class="c1"># Make sure the tool is in the kwargs for gen_sch().</span>
 
         <span class="c1"># Each tool supplies its own gen_sch() that knows how to draw a</span>
         <span class="c1"># schematic for that tool. The KiCad ones build a generic, tool-neutral</span>
@@ -1135,29 +1190,10 @@
                 <span class="sa">f</span><span class="s2">&quot;Schematic generation isn&#39;t supported for tool &#39;</span><span class="si">{</span><span class="n">tool</span><span class="si">}</span><span class="s2">&#39;.&quot;</span>
             <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
-        <span class="c1"># Supply a schematic-specific empty footprint handler.</span>
-        <span class="n">save_empty_footprint_handler</span> <span class="o">=</span> <span class="n">skidl</span><span class="o">.</span><span class="n">empty_footprint_handler</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">_empty_footprint_handler</span><span class="p">(</span><span class="n">part</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">&quot;&quot;&quot;Handle the situation of a Part with no footprint when generating a schematic.&quot;&quot;&quot;</span>
-
-            <span class="n">active_logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;No footprint for </span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
-
-            <span class="c1"># Supply a nonsense footprint just so no complaints are raised when the EESCHEMA code is generated.</span>
-            <span class="n">part</span><span class="o">.</span><span class="n">footprint</span> <span class="o">=</span> <span class="s2">&quot;:&quot;</span>
-
-        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;empty_footprint_handler]&quot;</span><span class="p">):</span>
-            <span class="n">skidl</span><span class="o">.</span><span class="n">empty_footprint_handler</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">&quot;empty_footprint_handler&quot;</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">skidl</span><span class="o">.</span><span class="n">empty_footprint_handler</span> <span class="o">=</span> <span class="n">_empty_footprint_handler</span>
-
         <span class="bp">self</span><span class="o">.</span><span class="n">merge_net_names</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">merge_nets</span><span class="p">()</span>  <span class="c1"># Merge nets or schematic routing will fail.</span>
 
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">gen_sch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="k">finally</span><span class="p">:</span>
-            <span class="n">skidl</span><span class="o">.</span><span class="n">empty_footprint_handler</span> <span class="o">=</span> <span class="n">save_empty_footprint_handler</span>
+        <span class="n">gen_sch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="n">active_logger</span><span class="o">.</span><span class="n">report_summary</span><span class="p">(</span><span class="s2">&quot;generating schematic&quot;</span><span class="p">)</span></div>
 
@@ -1389,14 +1425,14 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.circuit</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

@@ -1,0 +1,7 @@
+skidl.tools.kicad\_lib\_paths module
+====================================
+
+.. automodule:: skidl.tools.kicad_lib_paths
+   :members:
+   :show-inheritance:
+   :undoc-members:

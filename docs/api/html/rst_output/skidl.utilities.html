@@ -7,11 +7,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>skidl.utilities module &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.utilities module &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/bizstyle.js"></script>
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.utilities module</a></li> 
       </ul>
     </div>  
@@ -645,6 +645,31 @@ proper opening and closing of files.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="skidl.utilities.parse_pin_names">
+<span class="sig-prename descclassname"><span class="pre">skidl.utilities.</span></span><span class="sig-name descname"><span class="pre">parse_pin_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">symbol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inherited</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/utilities.html#parse_pin_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.utilities.parse_pin_names" title="Link to this definition">¶</a></dt>
+<dd><p>Read how a KiCad symbol shows its pin names.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>symbol</strong> (<a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#list" title="(in Python v3.14)"><em>list</em></a>) – The symbol’s S-expression.</p></li>
+<li><p><strong>inherited</strong> (<a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#dict" title="(in Python v3.14)"><em>dict</em></a><em>, </em><em>optional</em>) – The style of the symbol this one extends.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">offset</span></code> is the gap in mm between a pin and its name, with 0</dt><dd><p>meaning the name goes outside the body. <code class="docutils literal notranslate"><span class="pre">hide</span></code> is True if pin names
+aren’t shown.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.14/builtins/stdtypes.html#dict" title="(in Python v3.14)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="skidl.utilities.reset_get_unique_name">
 <span class="sig-prename descclassname"><span class="pre">skidl.utilities.</span></span><span class="sig-name descname"><span class="pre">reset_get_unique_name</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/skidl/utilities.html#reset_get_unique_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#skidl.utilities.reset_get_unique_name" title="Link to this definition">¶</a></dt>
 <dd><p>Reset the heaps that store previously-assigned names.</p>
@@ -847,6 +872,7 @@ within single-quoted or double-quoted strings. Quotes can be escaped with backsl
 <li><a class="reference internal" href="#skidl.utilities.norecurse"><code class="docutils literal notranslate"><span class="pre">norecurse()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.utilities.num_to_chars"><code class="docutils literal notranslate"><span class="pre">num_to_chars()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.utilities.opened"><code class="docutils literal notranslate"><span class="pre">opened()</span></code></a></li>
+<li><a class="reference internal" href="#skidl.utilities.parse_pin_names"><code class="docutils literal notranslate"><span class="pre">parse_pin_names()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.utilities.reset_get_unique_name"><code class="docutils literal notranslate"><span class="pre">reset_get_unique_name()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.utilities.rmv_attr"><code class="docutils literal notranslate"><span class="pre">rmv_attr()</span></code></a></li>
 <li><a class="reference internal" href="#skidl.utilities.rmv_iadd"><code class="docutils literal notranslate"><span class="pre">rmv_iadd()</span></code></a></li>
@@ -892,13 +918,13 @@ within single-quoted or double-quoted strings. Quotes can be escaped with backsl
         <li class="right" >
           <a href="../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.utilities module</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

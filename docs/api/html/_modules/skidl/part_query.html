@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.part_query &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.part_query &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.part_query</a></li> 
       </ul>
@@ -75,7 +75,7 @@
     <span class="n">get_mtime</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;search&quot;</span><span class="p">,</span> <span class="s2">&quot;show&quot;</span><span class="p">,</span> <span class="s2">&quot;PartSearchDB&quot;</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;search&quot;</span><span class="p">,</span> <span class="s2">&quot;show&quot;</span><span class="p">,</span> <span class="s2">&quot;PartSearchDB&quot;</span><span class="p">,</span> <span class="s2">&quot;PartSearchLibs&quot;</span><span class="p">]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_parse_search_terms</span><span class="p">(</span><span class="n">terms</span><span class="p">):</span>
@@ -153,6 +153,243 @@
     <span class="k">return</span> <span class="n">lib_files</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_tokenize_query</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Parse query into a list of OR-groups, each group is list of terms (phrases kept).</span>
+<span class="sd">    &#39;|&#39; separates OR groups. Quoted phrases are preserved.</span>
+<span class="sd">    Parentheses group terms and are expanded recursively.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">    - &quot;a b&quot; -&gt; [[&quot;a&quot;, &quot;b&quot;]] (AND)</span>
+<span class="sd">    - &quot;a | b&quot; -&gt; [[&quot;a&quot;], [&quot;b&quot;]] (OR)</span>
+<span class="sd">    - &quot;(a b) | c&quot; -&gt; [[&quot;a&quot;, &quot;b&quot;], [&quot;c&quot;]] (OR with grouped AND)</span>
+<span class="sd">    - &quot;x (a | b)&quot; -&gt; [[&quot;x&quot;, &quot;a&quot;], [&quot;x&quot;, &quot;b&quot;]] (expansion)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_expand_parentheses</span><span class="p">(</span><span class="n">tokens</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Recursively expand parentheses in a list of tokens.</span>
+<span class="sd">        Returns a list of lists representing OR groups.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;(&quot;</span><span class="p">:</span>
+                <span class="c1"># Find matching closing parenthesis</span>
+                <span class="n">paren_count</span> <span class="o">=</span> <span class="mi">1</span>
+                <span class="n">j</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="k">while</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="ow">and</span> <span class="n">paren_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">tokens</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;(&quot;</span><span class="p">:</span>
+                        <span class="n">paren_count</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="k">elif</span> <span class="n">tokens</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;)&quot;</span><span class="p">:</span>
+                        <span class="n">paren_count</span> <span class="o">-=</span> <span class="mi">1</span>
+                    <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                <span class="k">if</span> <span class="n">paren_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="c1"># Unmatched parenthesis, treat as regular token</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Extract content within parentheses and recursively expand</span>
+                    <span class="n">inner_tokens</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+                    <span class="n">inner_expanded</span> <span class="o">=</span> <span class="n">_expand_parentheses</span><span class="p">(</span><span class="n">inner_tokens</span><span class="p">)</span>
+                    <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">inner_expanded</span><span class="p">)</span>
+                    <span class="n">i</span> <span class="o">=</span> <span class="n">j</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tokenize_simple</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Tokenize text handling quotes, pipes, and parentheses.&quot;&quot;&quot;</span>
+        <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+            <span class="n">char</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+
+            <span class="k">if</span> <span class="n">char</span><span class="o">.</span><span class="n">isspace</span><span class="p">():</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">char</span> <span class="ow">in</span> <span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">&#39;&quot;</span><span class="p">:</span>
+                <span class="c1"># Handle quoted strings</span>
+                <span class="n">quote_char</span> <span class="o">=</span> <span class="n">char</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="ow">and</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">quote_char</span><span class="p">:</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+                    <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">i</span><span class="p">])</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Unclosed quote, include the quote</span>
+                    <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="mi">1</span> <span class="p">:])</span>
+                    <span class="k">break</span>
+            <span class="k">elif</span> <span class="n">char</span> <span class="o">==</span> <span class="s2">&quot;|&quot;</span><span class="p">:</span>
+                <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;|&quot;</span><span class="p">)</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">char</span> <span class="ow">in</span> <span class="s2">&quot;()&quot;</span><span class="p">:</span>
+                <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">char</span><span class="p">)</span>
+                <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Regular word</span>
+                <span class="n">start</span> <span class="o">=</span> <span class="n">i</span>
+                <span class="k">while</span> <span class="p">(</span>
+                    <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">isspace</span><span class="p">()</span> <span class="ow">and</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">&quot;|()&quot;</span>
+                <span class="p">):</span>
+                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">i</span><span class="p">])</span>
+
+        <span class="k">return</span> <span class="n">tokens</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_distribute_terms</span><span class="p">(</span><span class="n">expanded_tokens</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Convert expanded token structure into OR groups.</span>
+<span class="sd">        Handles distribution of terms across nested structures.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">expanded_tokens</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+
+        <span class="c1"># Convert single tokens or nested lists to OR groups</span>
+        <span class="n">or_groups</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">expanded_tokens</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">token</span> <span class="o">==</span> <span class="s2">&quot;|&quot;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">current_and_group</span><span class="p">:</span>
+                    <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_and_group</span><span class="p">)</span>
+                    <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="c1"># This is a nested structure from parentheses</span>
+                <span class="n">nested_or_groups</span> <span class="o">=</span> <span class="n">_distribute_terms</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">current_and_group</span><span class="p">:</span>
+                    <span class="c1"># No preceding terms, just add the nested groups</span>
+                    <span class="n">or_groups</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">nested_or_groups</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="c1"># Distribute current AND terms across nested OR groups</span>
+                    <span class="k">for</span> <span class="n">nested_group</span> <span class="ow">in</span> <span class="n">nested_or_groups</span><span class="p">:</span>
+                        <span class="n">combined_group</span> <span class="o">=</span> <span class="n">current_and_group</span> <span class="o">+</span> <span class="n">nested_group</span>
+                        <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">combined_group</span><span class="p">)</span>
+                    <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Regular term</span>
+                <span class="n">current_and_group</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+
+        <span class="c1"># Add any remaining AND group</span>
+        <span class="k">if</span> <span class="n">current_and_group</span><span class="p">:</span>
+            <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_and_group</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">or_groups</span>
+
+    <span class="c1"># Main tokenization logic</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">query</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">return</span> <span class="p">[]</span>
+
+    <span class="c1"># First pass: tokenize handling quotes, pipes, and parentheses</span>
+    <span class="n">tokens</span> <span class="o">=</span> <span class="n">_tokenize_simple</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+
+    <span class="c1"># Second pass: expand parentheses recursively</span>
+    <span class="n">expanded</span> <span class="o">=</span> <span class="n">_expand_parentheses</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
+
+    <span class="c1"># Third pass: convert to OR groups with AND terms</span>
+    <span class="n">or_groups</span> <span class="o">=</span> <span class="n">_distribute_terms</span><span class="p">(</span><span class="n">expanded</span><span class="p">)</span>
+
+    <span class="c1"># Filter out empty groups</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">group</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">or_groups</span> <span class="k">if</span> <span class="n">group</span><span class="p">]</span>
+
+
+<span class="c1"># Result of a part search.</span>
+<span class="c1"># The lib_path element is the full path to the library file.</span>
+<span class="c1"># The lib_file element is the library file name (path without the preceding directories).</span>
+<span class="c1"># The lib_name element is the library file name without the suffix.</span>
+<span class="n">PartResult</span> <span class="o">=</span> <span class="n">namedtuple</span><span class="p">(</span>
+    <span class="s2">&quot;PartResult&quot;</span><span class="p">,</span>
+    <span class="p">[</span>
+        <span class="s2">&quot;part_name&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lib_path&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lib_file&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;lib_name&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;aliases&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;description&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;keywords&quot;</span><span class="p">,</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_make_part_result</span><span class="p">(</span><span class="n">part_name</span><span class="p">,</span> <span class="n">lib_path</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">description</span><span class="p">,</span> <span class="n">keywords</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build a PartResult, deriving the file and library names from lib_path.&quot;&quot;&quot;</span>
+    <span class="n">lib_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">lib_path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">PartResult</span><span class="p">(</span>
+        <span class="n">part_name</span><span class="p">,</span>
+        <span class="n">lib_path</span><span class="p">,</span>
+        <span class="n">lib_file</span><span class="p">,</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">lib_file</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+        <span class="n">aliases</span><span class="p">,</span>
+        <span class="n">description</span><span class="p">,</span>
+        <span class="n">keywords</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_read_lib_parts</span><span class="p">(</span><span class="n">lib_path</span><span class="p">,</span> <span class="n">tool</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Parse a library file and return the searchable information for its parts.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        lib_path (str): Path to the library file (or something SchLib can use).</span>
+<span class="sd">        tool (str): The ECAD tool format of the library.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: (abs_fn, records) where abs_fn is the absolute library path and</span>
+<span class="sd">            records is a list of (part_name, abs_fn, search_text, aliases,</span>
+<span class="sd">            description, keywords) tuples.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.schlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchLib</span>
+
+    <span class="c1"># Load the library using SchLib so it resolves and parses parts.</span>
+    <span class="n">lib</span> <span class="o">=</span> <span class="n">SchLib</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">lib_path</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">)</span>
+    <span class="c1"># Use the absolute path SchLib resolved. Don&#39;t use lib.filename: a cached or</span>
+    <span class="c1"># pickled SchLib keeps the name it was first opened with (e.g. &quot;Device&quot;),</span>
+    <span class="c1"># which expand_path() would wrongly make relative to the current directory.</span>
+    <span class="n">abs_fn</span> <span class="o">=</span> <span class="n">expand_path</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span> <span class="s2">&quot;filepath&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="n">lib_path</span><span class="p">)</span>
+
+    <span class="c1"># Give some feedback so user knows something is happening.</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot; &quot;</span> <span class="o">*</span> <span class="mi">79</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\r</span><span class="s2">Reading </span><span class="si">{</span><span class="n">lib_path</span><span class="si">}</span><span class="s2"> ...&quot;</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\r</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">records</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="c1"># Parse parts to collect searchable text.</span>
+    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">lib</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Partial parse to ensure aliases and description present.</span>
+            <span class="n">part</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">partial_parse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="c1"># Skip parts with parse errors.</span>
+            <span class="k">continue</span>
+        <span class="n">aliases</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">aliases</span><span class="p">))</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;aliases&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">descr</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+        <span class="n">keywords</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;keywords&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+        <span class="c1"># Build search text: name, aliases, description, keywords.</span>
+        <span class="n">search_text</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span><span class="p">]))</span>
+        <span class="n">records</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">abs_fn</span><span class="p">,</span> <span class="n">search_text</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span><span class="p">))</span>
+
+    <span class="k">return</span> <span class="n">abs_fn</span><span class="p">,</span> <span class="n">records</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lib_search_info</span><span class="p">(</span><span class="n">tool</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the library search paths and library files used for a tool.&quot;&quot;&quot;</span>
+
+    <span class="kn">import</span><span class="w"> </span><span class="nn">skidl</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;tool&quot;</span><span class="p">:</span> <span class="n">tool</span><span class="p">,</span>
+        <span class="s2">&quot;lib_search_paths&quot;</span><span class="p">:</span> <span class="p">[</span>
+            <span class="n">expand_path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">skidl</span><span class="o">.</span><span class="n">lib_search_paths</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tool</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="p">],</span>
+        <span class="s2">&quot;lib_files&quot;</span><span class="p">:</span> <span class="n">get_all_lib_files</span><span class="p">(</span><span class="n">tool</span><span class="p">),</span>
+    <span class="p">}</span>
+
+
 <span class="c1"># Keep a dictionary of part search databases for different tools.</span>
 <span class="n">part_search_dbs</span> <span class="o">=</span> <span class="p">{}</span>
 
@@ -183,6 +420,7 @@
         <span class="n">db_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">db_name</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="si">}</span><span class="s2">.db&quot;</span>
         <span class="n">db_dir</span> <span class="o">=</span> <span class="n">db_dir</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">&quot;part_search_db_dir&quot;</span><span class="p">,</span> <span class="s2">&quot;.&quot;</span><span class="p">)</span>
         <span class="n">db_path</span> <span class="o">=</span> <span class="n">expand_path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">db_dir</span><span class="p">,</span> <span class="n">db_name</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">db_path</span> <span class="o">=</span> <span class="n">db_path</span>
 
         <span class="c1"># Connect/create DB.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">db_path</span><span class="p">)</span>
@@ -304,44 +542,16 @@
 <span class="sd">        If the library is already in the database, then update it and all its parts.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.schlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchLib</span>
-
         <span class="c1"># Use provided tool or fall back to the DB&#39;s tool.</span>
         <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool</span>
 
-        <span class="c1"># Load the library using SchLib so it resolves and parses parts.</span>
-        <span class="n">lib</span> <span class="o">=</span> <span class="n">SchLib</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">lib_path</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">)</span>
-        <span class="c1"># Use absolute filename stored by SchLib if present.</span>
-        <span class="n">abs_fn</span> <span class="o">=</span> <span class="n">expand_path</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span> <span class="s2">&quot;filename&quot;</span><span class="p">,</span> <span class="n">lib_path</span><span class="p">))</span>
-
-        <span class="c1"># Give some feedback so user knows something is happening.</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot; &quot;</span> <span class="o">*</span> <span class="mi">79</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\r</span><span class="s2">Adding </span><span class="si">{</span><span class="n">lib_path</span><span class="si">}</span><span class="s2"> ...&quot;</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\r</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">abs_fn</span><span class="p">,</span> <span class="n">parts_to_insert</span> <span class="o">=</span> <span class="n">_read_lib_parts</span><span class="p">(</span><span class="n">lib_path</span><span class="p">,</span> <span class="n">tool</span><span class="p">)</span>
 
         <span class="c1"># Compute mtime. If file missing, use current time as fallback.</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">mtime</span> <span class="o">=</span> <span class="n">get_mtime</span><span class="p">(</span><span class="n">abs_fn</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
             <span class="n">mtime</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-
-        <span class="n">parts_to_insert</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="c1"># Parse parts to collect searchable text.</span>
-        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">lib</span><span class="p">:</span>
-            <span class="k">try</span><span class="p">:</span>
-                <span class="c1"># Partial parse to ensure aliases and description present.</span>
-                <span class="n">part</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">partial_parse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-                <span class="c1"># Skip parts with parse errors.</span>
-                <span class="k">continue</span>
-            <span class="n">aliases</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">aliases</span><span class="p">))</span> <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;aliases&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
-            <span class="p">)</span>
-            <span class="n">descr</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
-            <span class="n">keywords</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;keywords&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
-            <span class="c1"># Build search text: name, aliases, description, keywords.</span>
-            <span class="n">search_text</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="p">[</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span><span class="p">]))</span>
-            <span class="n">parts_to_insert</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">abs_fn</span><span class="p">,</span> <span class="n">search_text</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span><span class="p">)</span>
-            <span class="p">)</span>
 
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
             <span class="c1"># Insert/update library record.</span>
@@ -391,172 +601,44 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">rmv_lib</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lib_file</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Remove a single library file and its parts from the database.</span>
+
+<span class="sd">        lib_file is matched exactly against the paths recorded in the database</span>
+<span class="sd">        first. Only if that matches nothing is it resolved through the library</span>
+<span class="sd">        search paths (so a library name like &quot;Device&quot; can also be given).</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="c1"># Expand path and resolve via SchLib to get absolute filename.</span>
+        <span class="n">deleted</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_delete_lib</span><span class="p">(</span><span class="n">expand_path</span><span class="p">(</span><span class="n">lib_file</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">deleted</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Not a recorded path, so resolve it as a library name or relative path.</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.schlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchLib</span>
 
-        <span class="c1"># Use SchLib to resolve the filename (it will raise if not found).</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">lib</span> <span class="o">=</span> <span class="n">SchLib</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="n">lib_file</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
-            <span class="c1"># Use absolute path recorded in SchLib.filename if available.</span>
-            <span class="n">resolved</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span> <span class="s2">&quot;filename&quot;</span><span class="p">,</span> <span class="n">lib_file</span><span class="p">)</span>
+            <span class="n">resolved</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span> <span class="s2">&quot;filepath&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="c1"># Fall back to the raw lib_file path (maybe it&#39;s already absolute).</span>
-            <span class="n">resolved</span> <span class="o">=</span> <span class="n">lib_file</span>
-
-        <span class="n">resolved</span> <span class="o">=</span> <span class="n">expand_path</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
-
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM parts WHERE lib_file = ?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">resolved</span><span class="p">,))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM libraries WHERE lib_file = ?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">resolved</span><span class="p">,))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></div>
+            <span class="n">resolved</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">resolved</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_delete_lib</span><span class="p">(</span><span class="n">expand_path</span><span class="p">(</span><span class="n">resolved</span><span class="p">))</span></div>
 
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_tokenize_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_delete_lib</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lib_file</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Parse query into a list of OR-groups, each group is list of terms (phrases kept).</span>
-<span class="sd">        &#39;|&#39; separates OR groups. Quoted phrases are preserved.</span>
-<span class="sd">        Parentheses group terms and are expanded recursively.</span>
-
-<span class="sd">        Examples:</span>
-<span class="sd">        - &quot;a b&quot; -&gt; [[&quot;a&quot;, &quot;b&quot;]] (AND)</span>
-<span class="sd">        - &quot;a | b&quot; -&gt; [[&quot;a&quot;], [&quot;b&quot;]] (OR)</span>
-<span class="sd">        - &quot;(a b) | c&quot; -&gt; [[&quot;a&quot;, &quot;b&quot;], [&quot;c&quot;]] (OR with grouped AND)</span>
-<span class="sd">        - &quot;x (a | b)&quot; -&gt; [[&quot;x&quot;, &quot;a&quot;], [&quot;x&quot;, &quot;b&quot;]] (expansion)</span>
+<span class="sd">        Delete the library with exactly this recorded path and its parts.</span>
+<span class="sd">        Return True if the library was in the database.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">_expand_parentheses</span><span class="p">(</span><span class="n">tokens</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">            Recursively expand parentheses in a list of tokens.</span>
-<span class="sd">            Returns a list of lists representing OR groups.</span>
-<span class="sd">            &quot;&quot;&quot;</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM parts WHERE lib_file = ?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">lib_file</span><span class="p">,))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM libraries WHERE lib_file = ?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">lib_file</span><span class="p">,))</span>
+            <span class="n">deleted</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">rowcount</span> <span class="o">&gt;</span> <span class="mi">0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">deleted</span>
 
-            <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;(&quot;</span><span class="p">:</span>
-                    <span class="c1"># Find matching closing parenthesis</span>
-                    <span class="n">paren_count</span> <span class="o">=</span> <span class="mi">1</span>
-                    <span class="n">j</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
-                    <span class="k">while</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span> <span class="ow">and</span> <span class="n">paren_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">tokens</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;(&quot;</span><span class="p">:</span>
-                            <span class="n">paren_count</span> <span class="o">+=</span> <span class="mi">1</span>
-                        <span class="k">elif</span> <span class="n">tokens</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;)&quot;</span><span class="p">:</span>
-                            <span class="n">paren_count</span> <span class="o">-=</span> <span class="mi">1</span>
-                        <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
-
-                    <span class="k">if</span> <span class="n">paren_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                        <span class="c1"># Unmatched parenthesis, treat as regular token</span>
-                        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
-                        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="c1"># Extract content within parentheses and recursively expand</span>
-                        <span class="n">inner_tokens</span> <span class="o">=</span> <span class="n">tokens</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:</span> <span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
-                        <span class="n">inner_expanded</span> <span class="o">=</span> <span class="n">_expand_parentheses</span><span class="p">(</span><span class="n">inner_tokens</span><span class="p">)</span>
-                        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">inner_expanded</span><span class="p">)</span>
-                        <span class="n">i</span> <span class="o">=</span> <span class="n">j</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
-                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-
-            <span class="k">return</span> <span class="n">result</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">_tokenize_simple</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">&quot;&quot;&quot;Tokenize text handling quotes, pipes, and parentheses.&quot;&quot;&quot;</span>
-            <span class="n">tokens</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
-            <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-                <span class="n">char</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-
-                <span class="k">if</span> <span class="n">char</span><span class="o">.</span><span class="n">isspace</span><span class="p">():</span>
-                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                <span class="k">elif</span> <span class="n">char</span> <span class="ow">in</span> <span class="s2">&quot;</span><span class="se">\&quot;</span><span class="s2">&#39;&quot;</span><span class="p">:</span>
-                    <span class="c1"># Handle quoted strings</span>
-                    <span class="n">quote_char</span> <span class="o">=</span> <span class="n">char</span>
-                    <span class="n">start</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
-                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="ow">and</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">quote_char</span><span class="p">:</span>
-                        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-                        <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">i</span><span class="p">])</span>
-                        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="c1"># Unclosed quote, include the quote</span>
-                        <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span> <span class="o">-</span> <span class="mi">1</span> <span class="p">:])</span>
-                        <span class="k">break</span>
-                <span class="k">elif</span> <span class="n">char</span> <span class="o">==</span> <span class="s2">&quot;|&quot;</span><span class="p">:</span>
-                    <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;|&quot;</span><span class="p">)</span>
-                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                <span class="k">elif</span> <span class="n">char</span> <span class="ow">in</span> <span class="s2">&quot;()&quot;</span><span class="p">:</span>
-                    <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">char</span><span class="p">)</span>
-                    <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># Regular word</span>
-                    <span class="n">start</span> <span class="o">=</span> <span class="n">i</span>
-                    <span class="k">while</span> <span class="p">(</span>
-                        <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">isspace</span><span class="p">()</span> <span class="ow">and</span> <span class="n">text</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">&quot;|()&quot;</span>
-                    <span class="p">):</span>
-                        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-                    <span class="n">tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">i</span><span class="p">])</span>
-
-            <span class="k">return</span> <span class="n">tokens</span>
-
-        <span class="k">def</span><span class="w"> </span><span class="nf">_distribute_terms</span><span class="p">(</span><span class="n">expanded_tokens</span><span class="p">):</span>
-<span class="w">            </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">            Convert expanded token structure into OR groups.</span>
-<span class="sd">            Handles distribution of terms across nested structures.</span>
-<span class="sd">            &quot;&quot;&quot;</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">expanded_tokens</span><span class="p">:</span>
-                <span class="k">return</span> <span class="p">[]</span>
-
-            <span class="c1"># Convert single tokens or nested lists to OR groups</span>
-            <span class="n">or_groups</span> <span class="o">=</span> <span class="p">[]</span>
-            <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
-
-            <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">expanded_tokens</span><span class="p">:</span>
-                <span class="k">if</span> <span class="n">token</span> <span class="o">==</span> <span class="s2">&quot;|&quot;</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">current_and_group</span><span class="p">:</span>
-                        <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_and_group</span><span class="p">)</span>
-                        <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
-                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-                    <span class="c1"># This is a nested structure from parentheses</span>
-                    <span class="n">nested_or_groups</span> <span class="o">=</span> <span class="n">_distribute_terms</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-
-                    <span class="k">if</span> <span class="ow">not</span> <span class="n">current_and_group</span><span class="p">:</span>
-                        <span class="c1"># No preceding terms, just add the nested groups</span>
-                        <span class="n">or_groups</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">nested_or_groups</span><span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="c1"># Distribute current AND terms across nested OR groups</span>
-                        <span class="k">for</span> <span class="n">nested_group</span> <span class="ow">in</span> <span class="n">nested_or_groups</span><span class="p">:</span>
-                            <span class="n">combined_group</span> <span class="o">=</span> <span class="n">current_and_group</span> <span class="o">+</span> <span class="n">nested_group</span>
-                            <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">combined_group</span><span class="p">)</span>
-                        <span class="n">current_and_group</span> <span class="o">=</span> <span class="p">[]</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># Regular term</span>
-                    <span class="n">current_and_group</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-
-            <span class="c1"># Add any remaining AND group</span>
-            <span class="k">if</span> <span class="n">current_and_group</span><span class="p">:</span>
-                <span class="n">or_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_and_group</span><span class="p">)</span>
-
-            <span class="k">return</span> <span class="n">or_groups</span>
-
-        <span class="c1"># Main tokenization logic</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">query</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-            <span class="k">return</span> <span class="p">[]</span>
-
-        <span class="c1"># First pass: tokenize handling quotes, pipes, and parentheses</span>
-        <span class="n">tokens</span> <span class="o">=</span> <span class="n">_tokenize_simple</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-
-        <span class="c1"># Second pass: expand parentheses recursively</span>
-        <span class="n">expanded</span> <span class="o">=</span> <span class="n">_expand_parentheses</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
-
-        <span class="c1"># Third pass: convert to OR groups with AND terms</span>
-        <span class="n">or_groups</span> <span class="o">=</span> <span class="n">_distribute_terms</span><span class="p">(</span><span class="n">expanded</span><span class="p">)</span>
-
-        <span class="c1"># Filter out empty groups</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">group</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">or_groups</span> <span class="k">if</span> <span class="n">group</span><span class="p">]</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_tokenize_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;See module-level _tokenize_query().&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">_tokenize_query</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
 
 <div class="viewcode-block" id="PartSearchDB.search">
 <a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchDB.search">[docs]</a>
@@ -567,23 +649,6 @@
 
 <span class="sd">        Returns a list of (part_name, lib_file) tuples for matches.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-
-        <span class="c1"># Define a named tuple for the search results.</span>
-        <span class="c1"># The lib_path element will actually be the contents of the lib_file field.</span>
-        <span class="c1"># The lib_file element will be the library file name (path without the preceding path).</span>
-        <span class="c1"># The lib_name element will be the library file name without the suffix.</span>
-        <span class="n">PartResult</span> <span class="o">=</span> <span class="n">namedtuple</span><span class="p">(</span>
-            <span class="s2">&quot;PartResult&quot;</span><span class="p">,</span>
-            <span class="p">[</span>
-                <span class="s2">&quot;part_name&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;lib_path&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;lib_file&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;lib_name&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;aliases&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;description&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;keywords&quot;</span><span class="p">,</span>
-            <span class="p">],</span>
-        <span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">query</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
             <span class="k">return</span> <span class="p">[]</span>
@@ -607,17 +672,38 @@
             <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
 
         <span class="k">return</span> <span class="p">[</span>
-            <span class="n">PartResult</span><span class="p">(</span>
+            <span class="n">_make_part_result</span><span class="p">(</span>
                 <span class="n">r</span><span class="p">[</span><span class="s2">&quot;part_name&quot;</span><span class="p">],</span>
                 <span class="n">r</span><span class="p">[</span><span class="s2">&quot;lib_file&quot;</span><span class="p">],</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">&quot;lib_file&quot;</span><span class="p">]),</span>
-                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">&quot;lib_file&quot;</span><span class="p">]))[</span><span class="mi">0</span><span class="p">],</span>
                 <span class="n">r</span><span class="p">[</span><span class="s2">&quot;aliases&quot;</span><span class="p">],</span>
                 <span class="n">r</span><span class="p">[</span><span class="s2">&quot;description&quot;</span><span class="p">],</span>
                 <span class="n">r</span><span class="p">[</span><span class="s2">&quot;keywords&quot;</span><span class="p">],</span>
             <span class="p">)</span>
             <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span>
         <span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="PartSearchDB.describe">
+<a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchDB.describe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Return a dict describing where this object searches for parts:</span>
+<span class="sd">        the tool, library search paths, library files found in them,</span>
+<span class="sd">        and the database file with its library and part counts.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="n">info</span> <span class="o">=</span> <span class="n">_lib_search_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT COUNT(*) FROM libraries&quot;</span><span class="p">)</span>
+            <span class="n">num_libs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT COUNT(*) FROM parts&quot;</span><span class="p">)</span>
+            <span class="n">num_parts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cur</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">info</span><span class="p">[</span><span class="s2">&quot;database&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">db_path</span><span class="p">,</span>
+            <span class="s2">&quot;num_libs&quot;</span><span class="p">:</span> <span class="n">num_libs</span><span class="p">,</span>
+            <span class="s2">&quot;num_parts&quot;</span><span class="p">:</span> <span class="n">num_parts</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="n">info</span></div>
 
 
 <div class="viewcode-block" id="PartSearchDB.close">
@@ -642,10 +728,84 @@
 
 
 
+<div class="viewcode-block" id="PartSearchLibs">
+<a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchLibs">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PartSearchLibs</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Search for parts directly in the library files, bypassing the search database.</span>
+
+<span class="sd">    Has the same search() interface as PartSearchDB. Libraries are parsed on</span>
+<span class="sd">    the first search and the results are held in memory for later searches.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">skidl</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_records</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="PartSearchLibs.load_from_lib_search_paths">
+<a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchLibs.load_from_lib_search_paths">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_from_lib_search_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Parse all libraries in the current skidl.lib_search_paths for the tool.&quot;&quot;&quot;</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_records</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">lib_file</span> <span class="ow">in</span> <span class="n">get_all_lib_files</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_records</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_read_lib_parts</span><span class="p">(</span><span class="n">lib_file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="n">active_logger</span><span class="o">.</span><span class="n">bare_warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Could not read library </span><span class="si">{</span><span class="n">lib_file</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="PartSearchLibs.search">
+<a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchLibs.search">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Search parts for the given query string using the same syntax and</span>
+<span class="sd">        case-insensitive substring matching as PartSearchDB.search().</span>
+
+<span class="sd">        Returns a list of PartResult tuples for matches.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">query</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">query</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="k">return</span> <span class="p">[]</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_records</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">load_from_lib_search_paths</span><span class="p">()</span>
+
+        <span class="n">groups</span> <span class="o">=</span> <span class="p">[[</span><span class="n">t</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">g</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">_tokenize_query</span><span class="p">(</span><span class="n">query</span><span class="p">)]</span>
+
+        <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">part_name</span><span class="p">,</span> <span class="n">lib_file</span><span class="p">,</span> <span class="n">search_text</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_records</span><span class="p">:</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">search_text</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">t</span> <span class="ow">in</span> <span class="n">text</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">g</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">):</span>
+                <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">_make_part_result</span><span class="p">(</span><span class="n">part_name</span><span class="p">,</span> <span class="n">lib_file</span><span class="p">,</span> <span class="n">aliases</span><span class="p">,</span> <span class="n">descr</span><span class="p">,</span> <span class="n">keywords</span><span class="p">)</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">limit</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="p">:</span>
+                    <span class="k">break</span>
+        <span class="k">return</span> <span class="n">results</span></div>
+
+
+<div class="viewcode-block" id="PartSearchLibs.describe">
+<a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.PartSearchLibs.describe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Return a dict describing where this object searches for parts:</span>
+<span class="sd">        the tool, library search paths, and library files found in them.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="n">info</span> <span class="o">=</span> <span class="n">_lib_search_info</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">info</span><span class="p">[</span><span class="s2">&quot;database&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">info</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="search_parts">
 <a class="viewcode-back" href="../../rst_output/skidl.part_query.html#skidl.part_query.search_parts">[docs]</a>
 <span class="nd">@export_to_all</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">search_parts</span><span class="p">(</span><span class="n">terms</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_parts</span><span class="p">(</span><span class="n">terms</span><span class="p">,</span> <span class="n">tool</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">use_db</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Print a list of parts with the regex terms within their name, alias, description or keywords.</span>
 
@@ -660,6 +820,11 @@
 <span class="sd">                             Defaults to &quot;{lib_name}: {part_name} ({description})&quot;.</span>
 <span class="sd">        file (file-like object, optional): The output stream to write results to.</span>
 <span class="sd">                                          Defaults to sys.stdout.</span>
+<span class="sd">        use_db (bool, optional): If True (default), search the part search database,</span>
+<span class="sd">                                 updating it from any changed libraries first.</span>
+<span class="sd">                                 If False, skip the database and search the library</span>
+<span class="sd">                                 files directly. That is much slower because every</span>
+<span class="sd">                                 library is read on each call.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        None: Results are printed to the console.</span>
@@ -671,15 +836,20 @@
     <span class="n">fmt</span> <span class="o">=</span> <span class="n">fmt</span> <span class="ow">or</span> <span class="s2">&quot;</span><span class="si">{lib_name}</span><span class="s2">: </span><span class="si">{part_name}</span><span class="s2"> (</span><span class="si">{description}</span><span class="s2">)&quot;</span>
     <span class="n">file</span> <span class="o">=</span> <span class="n">file</span> <span class="ow">or</span> <span class="n">sys</span><span class="o">.</span><span class="n">stdout</span>
 
-    <span class="k">if</span> <span class="n">tool</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">part_search_dbs</span><span class="p">:</span>
-        <span class="c1"># Initialize and store the DB object for this tool.</span>
-        <span class="n">part_search_dbs</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span> <span class="o">=</span> <span class="n">PartSearchDB</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">use_db</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">tool</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">part_search_dbs</span><span class="p">:</span>
+            <span class="c1"># Initialize and store the DB object for this tool.</span>
+            <span class="n">part_search_dbs</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span> <span class="o">=</span> <span class="n">PartSearchDB</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">)</span>
 
-    <span class="c1"># Load the database from the current library search paths for the given tool.</span>
-    <span class="n">part_search_dbs</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span><span class="o">.</span><span class="n">load_from_lib_search_paths</span><span class="p">()</span>
+        <span class="c1"># Load the database from the current library search paths for the given tool.</span>
+        <span class="n">searcher</span> <span class="o">=</span> <span class="n">part_search_dbs</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span>
+        <span class="n">searcher</span><span class="o">.</span><span class="n">load_from_lib_search_paths</span><span class="p">()</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Not cached between calls so each search sees the libraries as they are on disk.</span>
+        <span class="n">searcher</span> <span class="o">=</span> <span class="n">PartSearchLibs</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">)</span>
 
-    <span class="c1"># Search the database for parts matching the search terms.</span>
-    <span class="n">parts</span> <span class="o">=</span> <span class="n">part_search_dbs</span><span class="p">[</span><span class="n">tool</span><span class="p">]</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">terms</span><span class="p">)</span>
+    <span class="c1"># Search for parts matching the search terms.</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">searcher</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">terms</span><span class="p">)</span>
 
     <span class="c1"># Output the search results sorted by lib file path and part name.</span>
     <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">lib_path</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">part_name</span><span class="p">)):</span>
@@ -719,7 +889,7 @@
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">.part</span><span class="w"> </span><span class="kn">import</span> <span class="n">TEMPLATE</span><span class="p">,</span> <span class="n">Part</span>
 
-    <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span>
+    <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">()</span>
 
     <span class="k">try</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">Part</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">part_name</span><span class="p">),</span> <span class="n">tool</span><span class="o">=</span><span class="n">tool</span><span class="p">,</span> <span class="n">dest</span><span class="o">=</span><span class="n">TEMPLATE</span><span class="p">)</span>
@@ -803,6 +973,8 @@
                 <span class="n">lib</span><span class="p">,</span>
                 <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span> <span class="o">|</span> <span class="n">re</span><span class="o">.</span><span class="n">VERBOSE</span><span class="p">,</span>
             <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="c1"># Remove any quotes around the type before checking it.</span>
+            <span class="n">type_</span> <span class="o">=</span> <span class="n">rmv_quotes</span><span class="p">(</span><span class="n">type_</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">type_</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">&quot;kicad&quot;</span><span class="p">:</span>
                 <span class="k">continue</span>
 
@@ -890,7 +1062,7 @@
 
     <span class="kn">import</span><span class="w"> </span><span class="nn">skidl</span>
 
-    <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">tool</span>
+    <span class="n">tool</span> <span class="o">=</span> <span class="n">tool</span> <span class="ow">or</span> <span class="n">skidl</span><span class="o">.</span><span class="n">get_default_tool</span><span class="p">()</span>
 
     <span class="n">terms</span> <span class="o">=</span> <span class="n">_parse_search_terms</span><span class="p">(</span><span class="n">terms</span><span class="p">)</span>
 
@@ -1055,14 +1227,14 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.part_query</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.netlist_to_skidl &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.netlist_to_skidl &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.netlist_to_skidl</a></li> 
       </ul>
@@ -56,6 +56,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">keyword</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
@@ -309,6 +310,62 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">netlist</span> <span class="o">=</span> <span class="n">NetlistSexp</span><span class="p">(</span><span class="n">Sexp</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sheets</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tab</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span> <span class="o">*</span> <span class="mi">4</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># Net name -&gt; unique Python identifier.</span>
+
+<div class="viewcode-block" id="HierarchicalConverter.reserved_identifiers">
+<a class="viewcode-back" href="../../rst_output/skidl.netlist_to_skidl.html#skidl.netlist_to_skidl.HierarchicalConverter.reserved_identifiers">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reserved_identifiers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Return the identifiers that a net variable must not use.</span>
+
+<span class="sd">        Nets, components, sheet functions and everything imported by</span>
+<span class="sd">        ``from skidl import *`` share one namespace in the generated code, so a</span>
+<span class="sd">        net with any of these names would silently replace (or be replaced by)</span>
+<span class="sd">        the other object. The set is cached after the first call.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Set[str]: Python keywords, names exported by ``from skidl import *``,</span>
+<span class="sd">                legalized component refs, and legalized sheet names.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;_reserved&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">star</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">exec</span><span class="p">(</span><span class="s2">&quot;from skidl import *&quot;</span><span class="p">,</span> <span class="n">star</span><span class="p">)</span>
+            <span class="n">reserved</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">keyword</span><span class="o">.</span><span class="n">kwlist</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">keyword</span><span class="o">.</span><span class="n">softkwlist</span><span class="p">)</span>
+            <span class="n">reserved</span> <span class="o">|=</span> <span class="p">{</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">star</span> <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">&quot;__builtins__&quot;</span><span class="p">}</span>
+            <span class="n">reserved</span> <span class="o">|=</span> <span class="p">{</span><span class="n">legalize_name</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">ref</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">netlist</span><span class="o">.</span><span class="n">parts</span><span class="p">}</span>
+            <span class="n">reserved</span> <span class="o">|=</span> <span class="p">{</span><span class="n">legalize_name</span><span class="p">(</span><span class="n">sheet</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">sheet</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheets</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_reserved</span> <span class="o">=</span> <span class="n">reserved</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reserved</span></div>
+
+
+<div class="viewcode-block" id="HierarchicalConverter.net_identifier">
+<a class="viewcode-back" href="../../rst_output/skidl.netlist_to_skidl.html#skidl.netlist_to_skidl.HierarchicalConverter.net_identifier">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">net_identifier</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">net_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Return a Python identifier for a net that is unique among all nets.</span>
+
+<span class="sd">        legalize_name() can map different net names to the same identifier</span>
+<span class="sd">        (e.g., &quot;Net-(U2-T+)&quot; and &quot;Net-(U2-T-)&quot;), which would silently merge</span>
+<span class="sd">        the nets in the generated code. Names that collide with another net or</span>
+<span class="sd">        with a reserved identifier (see reserved_identifiers()) get a numeric</span>
+<span class="sd">        suffix.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            net_name (str): The original net name.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            str: An identifier used for this net in every generated file.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">net_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span><span class="p">:</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">legalize_name</span><span class="p">(</span><span class="n">net_name</span><span class="p">)</span>
+            <span class="n">ident</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">base</span><span class="p">,</span> <span class="mi">1</span>
+            <span class="n">used</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">|</span> <span class="bp">self</span><span class="o">.</span><span class="n">reserved_identifiers</span><span class="p">()</span>
+            <span class="k">while</span> <span class="n">ident</span> <span class="ow">in</span> <span class="n">used</span><span class="p">:</span>
+                <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">ident</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span><span class="p">[</span><span class="n">net_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">ident</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span><span class="p">[</span><span class="n">net_name</span><span class="p">]</span></div>
+
 
 <div class="viewcode-block" id="HierarchicalConverter.find_lowest_common_ancestor">
 <a class="viewcode-back" href="../../rst_output/skidl.netlist_to_skidl.html#skidl.netlist_to_skidl.HierarchicalConverter.find_lowest_common_ancestor">[docs]</a>
@@ -547,6 +604,13 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">net_hierarchy</span> <span class="o">=</span> <span class="n">net_hierarchy</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">net_usage</span> <span class="o">=</span> <span class="n">net_usage</span>
+
+        <span class="c1"># Assign identifiers in sorted order so the result doesn&#39;t depend on</span>
+        <span class="c1"># the order in which code happens to be generated.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">net_ids</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_reserved</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">net_name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">net_usage</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">net_identifier</span><span class="p">(</span><span class="n">net_name</span><span class="p">)</span>
         <span class="n">active_logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;=== Completed net analysis ===&quot;</span><span class="p">)</span>
 
         <span class="c1"># Print summary for each sheet</span>
@@ -643,7 +707,7 @@
 <span class="sd">            str: SKiDL code to connect pins to the net, or an empty string if</span>
 <span class="sd">                 no connections are needed in this sheet</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="n">net_name</span> <span class="o">=</span> <span class="n">legalize_name</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">net_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_identifier</span><span class="p">(</span><span class="n">net</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">net_name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;unconnected&quot;</span><span class="p">):</span>
             <span class="k">return</span> <span class="s2">&quot;&quot;</span>
         <span class="n">pins</span> <span class="o">=</span> <span class="p">[]</span>
@@ -692,7 +756,7 @@
             <span class="k">if</span> <span class="n">sheet</span><span class="o">.</span><span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_usage</span><span class="p">[</span><span class="n">net_name</span><span class="p">]</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
                 <span class="n">child</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_usage</span><span class="p">[</span><span class="n">net_name</span><span class="p">]</span> <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">sheet</span><span class="o">.</span><span class="n">children</span>
             <span class="p">):</span>
-                <span class="n">required_nets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">legalize_name</span><span class="p">(</span><span class="n">net_name</span><span class="p">))</span>
+                <span class="n">required_nets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">net_identifier</span><span class="p">(</span><span class="n">net_name</span><span class="p">))</span>
 
         <span class="n">func_name</span> <span class="o">=</span> <span class="n">legalize_name</span><span class="p">(</span><span class="n">sheet</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;def </span><span class="si">{</span><span class="n">func_name</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">required_nets</span><span class="p">)</span><span class="si">}</span><span class="s2">):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -702,7 +766,7 @@
         <span class="k">if</span> <span class="n">local_nets</span><span class="p">:</span>
             <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">tab</span><span class="si">}</span><span class="s2"># Local nets</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">net</span> <span class="ow">in</span> <span class="n">local_nets</span><span class="p">:</span>
-                <span class="n">legal_name</span> <span class="o">=</span> <span class="n">legalize_name</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
+                <span class="n">legal_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_identifier</span><span class="p">(</span><span class="n">net</span><span class="p">)</span>
                 <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">tab</span><span class="si">}{</span><span class="n">legal_name</span><span class="si">}</span><span class="s2"> = Net(&#39;</span><span class="si">{</span><span class="n">net</span><span class="si">}</span><span class="s2">&#39;)</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
 
@@ -727,7 +791,7 @@
                         <span class="n">grandchild</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">net_usage</span><span class="p">[</span><span class="n">net_name</span><span class="p">]</span>
                         <span class="k">for</span> <span class="n">grandchild</span> <span class="ow">in</span> <span class="n">child</span><span class="o">.</span><span class="n">children</span>
                     <span class="p">):</span>
-                        <span class="n">child_params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">legalize_name</span><span class="p">(</span><span class="n">net_name</span><span class="p">))</span>
+                        <span class="n">child_params</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">net_identifier</span><span class="p">(</span><span class="n">net_name</span><span class="p">))</span>
 
                 <span class="n">code</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">tab</span><span class="si">}{</span><span class="n">child_func</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">child_params</span><span class="p">)</span><span class="si">}</span><span class="s2">)</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
 
@@ -865,14 +929,14 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.netlist_to_skidl</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

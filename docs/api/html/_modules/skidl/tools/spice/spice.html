@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.tools.spice.spice &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.tools.spice.spice &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.tools.spice.spice</a></li> 
       </ul>
@@ -56,14 +56,10 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">copy</span>
 
-<span class="c1"># InSpice may not be installed because of Python version.</span>
-<span class="k">try</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">InSpice.Spice.Library</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpiceLibrary</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">InSpice.Spice.Netlist</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-        <span class="n">Circuit</span> <span class="k">as</span> <span class="n">PySpiceCircuit</span><span class="p">,</span>  <span class="c1"># Avoid clash with Circuit class below.</span>
-    <span class="p">)</span>
-<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-    <span class="k">pass</span>
+<span class="c1"># InSpice is imported inside the functions that use it, not here: it pulls in</span>
+<span class="c1"># matplotlib, which adds about half a second and 60 MB to every &quot;import skidl&quot;</span>
+<span class="c1"># even when SPICE is never used. It may also be missing because of the Python</span>
+<span class="c1"># version, which then only matters to someone who simulates.</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">skidl</span><span class="w"> </span><span class="kn">import</span> <span class="n">Alias</span><span class="p">,</span> <span class="n">Net</span><span class="p">,</span> <span class="n">LIBRARY</span><span class="p">,</span> <span class="n">Part</span><span class="p">,</span> <span class="n">Pin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">skidl.logger</span><span class="w"> </span><span class="kn">import</span> <span class="n">active_logger</span>
@@ -159,6 +155,8 @@
             <span class="n">exclude_binary</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="n">descend</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
         <span class="p">)</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">InSpice.Spice.Library</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpiceLibrary</span>
 
     <span class="c1"># Read the Spice library from the given path.</span>
     <span class="n">spice_lib</span> <span class="o">=</span> <span class="n">SpiceLibrary</span><span class="p">(</span>
@@ -375,6 +373,9 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return a PySpice Circuit generated from a SKiDL circuit.</span>
 
+<span class="sd">    The netlist always includes &quot;.option rshunt=1e12&quot;, which ties every node to</span>
+<span class="sd">    ground through 1e12 ohms so floating nodes don&#39;t stop the simulation.</span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        title: String containing the title for the PySpice circuit.</span>
 <span class="sd">        libs: String or list of strings containing the paths to directories</span>
@@ -386,9 +387,18 @@
     <span class="c1"># Merge multi-segment nets or else the SPICE netlist will be malformed.</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">merge_nets</span><span class="p">()</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">InSpice.Spice.Library</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpiceLibrary</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">InSpice.Spice.Netlist</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+        <span class="n">Circuit</span> <span class="k">as</span> <span class="n">PySpiceCircuit</span><span class="p">,</span>  <span class="c1"># Avoid clash with SKiDL&#39;s Circuit class.</span>
+    <span class="p">)</span>
+
     <span class="c1"># Create an empty PySpice circuit.</span>
     <span class="n">title</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;title&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>  <span class="c1"># Get title and remove it from kwargs.</span>
     <span class="n">circuit</span> <span class="o">=</span> <span class="n">PySpiceCircuit</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+
+    <span class="c1"># Put a very large resistance from every node to ground so floating nodes</span>
+    <span class="c1"># don&#39;t make the circuit matrix singular.</span>
+    <span class="n">circuit</span><span class="o">.</span><span class="n">raw_spice</span> <span class="o">+=</span> <span class="s2">&quot;.option rshunt=1e12</span><span class="se">\n</span><span class="s2">&quot;</span>
 
     <span class="c1"># Default SPICE libraries will be read-in down below if needed.</span>
     <span class="n">default_libs</span> <span class="o">=</span> <span class="p">[]</span>
@@ -559,7 +569,7 @@
                 <span class="n">param_name</span> <span class="o">=</span> <span class="n">kw</span><span class="p">[</span><span class="n">spice_pin</span><span class="o">.</span><span class="n">name</span><span class="p">]</span>
             <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
                 <span class="n">active_logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Part </span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> has no </span><span class="si">{</span><span class="n">spice_pin_name</span><span class="si">}</span><span class="s2"> pin: </span><span class="si">{</span><span class="n">part</span><span class="si">}</span><span class="s2">&quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;Part </span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> has no </span><span class="si">{</span><span class="n">spice_pin</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> pin: </span><span class="si">{</span><span class="n">part</span><span class="si">}</span><span class="s2">&quot;</span>
                 <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">kwargs</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="n">param_name</span><span class="p">:</span> <span class="n">node</span><span class="p">(</span><span class="n">part_pin</span><span class="p">)})</span>
@@ -643,11 +653,16 @@
     <span class="c1"># If the part was converted for use by SPICE, then use the reordered pins that match the order of the</span>
     <span class="c1"># SPICE part pins. Otherwise, the part is an actual SPICE part so its pins in their original order.</span>
     <span class="n">args</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+    <span class="c1"># Unconnected pins still need a node or the nodes after them shift into</span>
+    <span class="c1"># the wrong subcircuit ports, so give each one its own floating node.</span>
     <span class="n">args</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
         <span class="p">[</span>
-            <span class="n">node</span><span class="p">(</span><span class="n">pin</span><span class="p">)</span>
+            <span class="p">(</span>
+                <span class="n">node</span><span class="p">(</span><span class="n">pin</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">pin</span><span class="o">.</span><span class="n">is_connected</span><span class="p">()</span>
+                <span class="k">else</span> <span class="n">_legalize_net_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;NC_</span><span class="si">{</span><span class="n">part</span><span class="o">.</span><span class="n">ref</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">pin</span><span class="o">.</span><span class="n">num</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="p">)</span>
             <span class="k">for</span> <span class="n">pin</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="s2">&quot;reordered_part_pins&quot;</span><span class="p">,</span> <span class="n">part</span><span class="o">.</span><span class="n">pins</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">pin</span><span class="o">.</span><span class="n">is_connected</span><span class="p">()</span>
         <span class="p">]</span>
     <span class="p">)</span>
 
@@ -863,14 +878,14 @@
         <li class="right" >
           <a href="../../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.tools.spice.spice</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>

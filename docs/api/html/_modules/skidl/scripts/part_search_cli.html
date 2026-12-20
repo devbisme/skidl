@@ -6,11 +6,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>skidl.scripts.part_search_cli &#8212; SKiDL 3.0.0 documentation</title>
+    <title>skidl.scripts.part_search_cli &#8212; SKiDL 3.1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../_static/bizstyle.css?v=a66e137f" />
     
-    <script src="../../../_static/documentation_options.js?v=acc74ff5"></script>
+    <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/bizstyle.js"></script>
@@ -32,7 +32,7 @@
         <li class="right" >
           <a href="../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.scripts.part_search_cli</a></li> 
       </ul>
@@ -50,16 +50,19 @@
 
 <span class="sd">This script uses the PartSearchDB to load libraries from paths configured</span>
 <span class="sd">in the user&#39;s .skidlcfg (via skidl.lib_search_paths) and search for</span>
-<span class="sd">parts matching the given query terms. All output is plain text with</span>
+<span class="sd">parts matching the given query terms. With --no-db, it searches the</span>
+<span class="sd">library files directly (PartSearchLibs) instead. --show-sources reports</span>
+<span class="sd">the tool, library paths, and database in use. All output is plain text with</span>
 <span class="sd">customizable formatting and field selection.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">readline</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">skidl</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">skidl.part_query</span><span class="w"> </span><span class="kn">import</span> <span class="n">PartSearchDB</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">skidl.part_query</span><span class="w"> </span><span class="kn">import</span> <span class="n">PartSearchDB</span><span class="p">,</span> <span class="n">PartSearchLibs</span>
 
 <span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">rich.console</span><span class="w"> </span><span class="kn">import</span> <span class="n">Console</span>
@@ -114,6 +117,46 @@
         <span class="k">return</span> <span class="n">format_string</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">fields</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;ERROR: Unknown field </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2"> in format string&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="show_sources">
+<a class="viewcode-back" href="../../../rst_output/skidl.scripts.part_search_cli.html#skidl.scripts.part_search_cli.show_sources">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">show_sources</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Print the tool, library search paths, and database (if any) used for searching.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        db: PartSearchDB or PartSearchLibs instance</span>
+<span class="sd">        file: Output stream</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span>
+
+    <span class="c1"># Count the library files found in each search path.</span>
+    <span class="n">lib_counts</span> <span class="o">=</span> <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;lib_search_paths&quot;</span><span class="p">]}</span>
+    <span class="k">for</span> <span class="n">lib_file</span> <span class="ow">in</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;lib_files&quot;</span><span class="p">]:</span>
+        <span class="n">lib_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">lib_file</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lib_dir</span> <span class="ow">in</span> <span class="n">lib_counts</span><span class="p">:</span>
+            <span class="n">lib_counts</span><span class="p">[</span><span class="n">lib_dir</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Tool: </span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;tool&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Library search paths:&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">lib_counts</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  (none)&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">lib_counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;  [not found]&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">  (</span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s2"> libraries)</span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total libraries: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;lib_files&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+
+    <span class="n">dbase</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">&quot;database&quot;</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">dbase</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Database: </span><span class="si">{</span><span class="n">dbase</span><span class="p">[</span><span class="s1">&#39;path&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">dbase</span><span class="p">[</span><span class="s1">&#39;num_libs&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> libraries, </span><span class="si">{</span><span class="n">dbase</span><span class="p">[</span><span class="s1">&#39;num_parts&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> parts indexed&quot;</span><span class="p">,</span>
+            <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Database: none (searching library files directly)&quot;</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span></div>
 
 
 
@@ -507,6 +550,23 @@
         <span class="n">help</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;Display results as a table (requires rich module).&quot;</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--show-sources&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;-s&quot;</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">&quot;Show the ECAD tool, the library search paths, and the part search &quot;</span>
+            <span class="s2">&quot;database being used. Search terms are optional with this option.&quot;</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--no-db&quot;</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">&quot;Skip the part search database and search the library files directly. &quot;</span>
+            <span class="s2">&quot;Slower, but reflects the libraries exactly as they are on disk.&quot;</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">&quot;--interactive&quot;</span><span class="p">,</span>
         <span class="s2">&quot;-i&quot;</span><span class="p">,</span>
         <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
@@ -528,12 +588,26 @@
         <span class="k">return</span> <span class="mi">1</span>
 
     <span class="c1"># Check if we have search terms or interactive mode</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">terms</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">interactive</span><span class="p">:</span>
-        <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">&quot;Search terms are required unless using --interactive mode&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">terms</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">interactive</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">show_sources</span><span class="p">:</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+            <span class="s2">&quot;Search terms are required unless using --interactive or --show-sources&quot;</span>
+        <span class="p">)</span>
 
-    <span class="c1"># Create/load DB for the requested tool</span>
-    <span class="n">db</span> <span class="o">=</span> <span class="n">PartSearchDB</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
-    <span class="n">db</span><span class="o">.</span><span class="n">load_from_lib_search_paths</span><span class="p">()</span>
+    <span class="c1"># Create the part searcher for the requested tool: either the database</span>
+    <span class="c1"># or a direct search of the library files.</span>
+    <span class="c1"># (PartSearchLibs reads the libraries on its first search.)</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">no_db</span><span class="p">:</span>
+        <span class="n">db</span> <span class="o">=</span> <span class="n">PartSearchLibs</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">db</span> <span class="o">=</span> <span class="n">PartSearchDB</span><span class="p">(</span><span class="n">tool</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tool</span><span class="p">)</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">load_from_lib_search_paths</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">show_sources</span><span class="p">:</span>
+        <span class="c1"># Clear any library-loading progress message before printing.</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot; &quot;</span> <span class="o">*</span> <span class="mi">79</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;</span><span class="se">\r</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">show_sources</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">terms</span> <span class="ow">or</span> <span class="n">args</span><span class="o">.</span><span class="n">interactive</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">()</span>
 
     <span class="c1"># Determine field list if using --fields</span>
     <span class="n">field_list</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;,&quot;</span><span class="p">)]</span>
@@ -606,14 +680,14 @@
         <li class="right" >
           <a href="../../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../../index.html">SKiDL 3.0.0 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../../index.html">SKiDL 3.1.0 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">skidl.scripts.part_search_cli</a></li> 
       </ul>
     </div>
     <div class="footer" role="contentinfo">
     &#169; Copyright 2016-2026, Dave Vandenbout.
-      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+      Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
     </div>
   </body>
 </html>
