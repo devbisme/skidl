@@ -28,3 +28,4 @@ Submodules
    :maxdepth: 4
 
    skidl.tools.inject_labels
+   skidl.tools.kicad_lib_paths
