@@ -202,9 +202,10 @@ for SKiDL to play with.
 Some possible options are to do a full install of [KiCad](http://kicad.org/) or
 to install only the [KiCad libraries](https://gitlab.com/kicad/libraries/kicad-symbols).
 
-Set the symbol directory for the KiCad version you use. Use
-`KICAD6_SYMBOL_DIR` through `KICAD10_SYMBOL_DIR` for KiCad 6 through 10;
-`KICAD_SYMBOL_DIR` is for KiCad 5.
+Set the symbol directory for the KiCad version you use with the
+`KICAD5_SYMBOL_DIR` through `KICAD10_SYMBOL_DIR` environment variable for KiCad 5
+through 10. If the variable for a version isn't set, SKiDL uses
+`KICAD_SYMBOL_DIR` instead, so one directory can serve every version.
 
 For example, on Windows with KiCad 10 (Command Prompt):
 
@@ -223,9 +224,13 @@ skidl-part-search --tool kicad10 opamp
 On macOS with a standard KiCad 10 installation, the symbol directory is
 typically `/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols`.
 These paths depend on your installation. In KiCad, open **Preferences >
-Configure Paths** to check the actual symbol directory. If SKiDL warns about
-variables for other KiCad versions, those warnings do not prevent a search
-using the version you selected.
+Configure Paths** to check the actual symbol directory. SKiDL warns about each
+KiCad version for which neither variable is set. Those warnings do not prevent a
+search using the version you selected.
+
+If you have stored a [configuration file](#configuration-file) that contains
+`lib_search_paths`, the paths in that file are used instead of these
+environment variables.
 
 # Basic Usage
 
@@ -1818,7 +1823,8 @@ generate_netlist()
 
 As you've already seen, SKiDL gets its parts from *part libraries*.
 SKiDL looks for KiCad libraries in the symbol directory configured for the
-selected tool (for example, `KICAD10_SYMBOL_DIR` for `KICAD10`).
+selected tool (for example, `KICAD10_SYMBOL_DIR` for `KICAD10`), or in
+`KICAD_SYMBOL_DIR` if that isn't set.
 
 Currently, SKiDL supports the library formats for the following ECAD tools:
 
