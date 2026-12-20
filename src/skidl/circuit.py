@@ -647,9 +647,17 @@ class Circuit(SkidlBaseObject):
         This ensures that connected nets share a common name.
         """
 
+        # Each group of connected segments only needs its names merged once:
+        # afterwards they all share one name, so a later call on another
+        # segment of the group would redo the work and change nothing.
+        merged_nets = set()
         for net in self.nets:
-            if len(net.nets) > 1:
+            if net in merged_nets:
+                continue
+            segments = net.nets
+            if len(segments) > 1:
                 net.merge_names()
+                merged_nets.update(segments)
 
     def merge_nets(self):
         """

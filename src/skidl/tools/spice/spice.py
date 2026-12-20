@@ -10,14 +10,10 @@ import os.path
 import re
 from copy import copy
 
-# InSpice may not be installed because of Python version.
-try:
-    from InSpice.Spice.Library import SpiceLibrary
-    from InSpice.Spice.Netlist import (
-        Circuit as PySpiceCircuit,  # Avoid clash with Circuit class below.
-    )
-except ImportError:
-    pass
+# InSpice is imported inside the functions that use it, not here: it pulls in
+# matplotlib, which adds about half a second and 60 MB to every "import skidl"
+# even when SPICE is never used. It may also be missing because of the Python
+# version, which then only matters to someone who simulates.
 
 from skidl import Alias, Net, LIBRARY, Part, Pin
 from skidl.logger import active_logger
@@ -105,6 +101,8 @@ def load_sch_lib(self, filename=None, lib_search_paths_=None, lib_section=None):
             exclude_binary=True,
             descend=-1,
         )
+
+    from InSpice.Spice.Library import SpiceLibrary
 
     # Read the Spice library from the given path.
     spice_lib = SpiceLibrary(
@@ -325,6 +323,11 @@ def gen_netlist(self, **kwargs):
 
     # Merge multi-segment nets or else the SPICE netlist will be malformed.
     self.merge_nets()
+
+    from InSpice.Spice.Library import SpiceLibrary
+    from InSpice.Spice.Netlist import (
+        Circuit as PySpiceCircuit,  # Avoid clash with SKiDL's Circuit class.
+    )
 
     # Create an empty PySpice circuit.
     title = kwargs.pop("title", "")  # Get title and remove it from kwargs.

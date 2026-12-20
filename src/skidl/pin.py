@@ -20,6 +20,7 @@ from enum import IntEnum
 from functools import total_ordering
 
 from .logger import active_logger
+from .net import NCNet, Net
 from .skidlbaseobj import ERROR, OK, WARNING, SkidlBaseObject
 from .utilities import (
     expand_buses,
@@ -580,8 +581,6 @@ class Pin(SkidlBaseObject):
             ValueError: If pin is connected to both normal and no-connect nets
         """
 
-        from .net import NCNet, Net
-
         if not self.nets:
             # This pin is not connected to any nets.
             return False
@@ -621,7 +620,6 @@ class Pin(SkidlBaseObject):
             ValueError: If attempting to check attachment to an invalid object type
         """
 
-        from .net import Net
         from .pin import Pin
         from .bus import Bus
 
@@ -675,8 +673,6 @@ class Pin(SkidlBaseObject):
                 n = Net()     # Create a net.
                 p += net      # Connect the net to the pin.
         """
-
-        from .net import Net
 
         # Go through all the pins and/or nets and connect them to this pin.
         for pn in expand_buses(flatten(pins_nets_buses)):

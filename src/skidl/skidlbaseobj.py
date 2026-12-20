@@ -10,7 +10,7 @@ inherit from. It implements common functionality such as ERC checking, attribute
 and object copying.
 """
 
-import inspect
+import sys
 import random
 import string
 import os.path
@@ -139,7 +139,11 @@ class SkidlBaseObject(object):
             "stmnt fail_msg severity filename lineno function globals locals",
         )
 
-        assertion_frame, filename, lineno, function, _, _ = inspect.stack()[1]
+        # The caller's frame, without the source-file reads inspect.stack() does.
+        assertion_frame = sys._getframe(1)
+        filename = assertion_frame.f_code.co_filename
+        lineno = assertion_frame.f_lineno
+        function = assertion_frame.f_code.co_name
         self.erc_assertion_list.append(
             EvalTuple(
                 assertion,

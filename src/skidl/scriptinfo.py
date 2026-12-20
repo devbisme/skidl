@@ -120,30 +120,23 @@ def get_skidl_trace():
     # calls that led to it and place into a field
     # but strip off all the calls to internal SKiDL functions.
 
-    call_stack = inspect.stack()  # Get function call stack.
+    # Walk the frames directly instead of calling inspect.stack(): that reads
+    # the source lines of every frame from disk, and only the file name and
+    # line number are needed here.
+    frame = sys._getframe()
 
-    # Use the function at the top of the stack to
-    # determine the location of the SKiDL library functions.
-    try:
-        skidl_dir, _ = os.path.split(call_stack[0].filename)
-    except AttributeError:
-        skidl_dir, _ = os.path.split(call_stack[0][1])
+    # This function's own file marks the location of the SKiDL library.
+    skidl_dir, _ = os.path.split(frame.f_code.co_filename)
 
     # Record file_name:line_num starting from the bottom of the stack
     # while skipping every function found in the SKiDL package
     # (no use recording internal calls).
     skidl_trace = []
-    for frame in reversed(call_stack):
-        try:
-            filename = frame.filename
-            lineno = frame.lineno
-        except AttributeError:
-            filename = frame[1]
-            lineno = frame[2]
-        if filename.startswith(skidl_dir):
-            # Skip functions in the SKiDL package.
-            continue
-
-        skidl_trace.append((os.path.abspath(filename), str(lineno)))
+    while frame is not None:
+        filename = frame.f_code.co_filename
+        if not filename.startswith(skidl_dir):
+            skidl_trace.append((os.path.abspath(filename), str(frame.f_lineno)))
+        frame = frame.f_back
+    skidl_trace.reverse()
 
     return skidl_trace

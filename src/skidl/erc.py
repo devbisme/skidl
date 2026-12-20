@@ -28,8 +28,6 @@ def dflt_circuit_erc(circuit):
         circuit (Circuit): The circuit to check for rule violations.
     """
 
-    from .net import Net
-
     # Check the nets for errors:
     #   1. Merge all multi-segment nets.
     #   2. Find the set of unique net names.
@@ -37,9 +35,16 @@ def dflt_circuit_erc(circuit):
     # This prevents flagging the same error multiple times by running
     # ERC on different segments of a multi-segment net.
     circuit.merge_net_names()
-    net_names = set([net.name for net in circuit.nets])
+
+    # Map each name to the first net that has it, ignoring case as Net.get()
+    # does. Building this in one pass avoids a scan of every net per name.
+    first_net = {}
+    for net in circuit.nets:
+        first_net.setdefault(str(net.name).lower(), net)
+
+    net_names = dict.fromkeys(net.name for net in circuit.nets)
     for name in net_names:
-        Net.get(name, circuit=circuit).ERC()
+        first_net[str(name).lower()].ERC()
 
     # Check parts & interfaces for errors:
     for piece in circuit.parts + circuit.interfaces:

@@ -112,7 +112,21 @@ __all__ = ["NET_PREFIX"]
 # Prefix for implicit nets.
 NET_PREFIX = "N$"
 
-Traversal = collections.namedtuple("Traversal", ["nets", "pins"])
+# The nets and pins electrically connected to a net, and the connection
+# epoch (see below) at which they were found.
+Traversal = collections.namedtuple("Traversal", ["nets", "pins", "epoch"])
+
+# Counts changes to connections anywhere. A stored Traversal is valid only
+# while this is unchanged, so a change invalidates every stored traversal at
+# once and each is recomputed only when next needed. Recomputing eagerly on
+# every connection made building a large net take time quadratic in its pins.
+_connection_epoch = 0
+
+
+def _connections_changed():
+    """Record that some pin or net connection has changed."""
+    global _connection_epoch
+    _connection_epoch += 1
 
 
 @export_to_all
@@ -964,6 +978,9 @@ class Net(SkidlBaseObject):
                 self._pins[0].nets.append(net)
                 net._pins.append(self._pins[0])
 
+            # The drive and net class updates below must see the joined group.
+            _connections_changed()
+
             # Update the drive of the joined nets. When setting the drive of a
             # net the net drive will be the maximum of its current drive or the
             # new drive. So the following two operations will set each net
@@ -985,6 +1002,7 @@ class Net(SkidlBaseObject):
                     pin.disconnect()
                 self._pins.append(pin)
                 pin.nets.append(self)
+                _connections_changed()
                 pin.stub = self.stub  # Update pin stub net for generating schematics.
             return
 
@@ -1022,14 +1040,6 @@ class Net(SkidlBaseObject):
                     f"Cannot attach non-Pin/non-Net {type(pn)} to Net {self.name}.",
                 )
 
-        # If something has been connected to a net, then recompute its traversal so the
-        # correct number of connected pins and nets is recorded.
-        try:
-            del self.traversal
-        except AttributeError:
-            pass  # No traversal to delete.
-        self._traverse()
-
         # Add the net to the global netlist. (It won't be added again
         # if it's already there.)
         self.circuit += self
@@ -1051,12 +1061,8 @@ class Net(SkidlBaseObject):
         except ValueError:
             return  # Pin wasn't in the list, so abort.
 
-        # If a pin has been disconnected from a net, then remove any existing traversal
-        # so it will be recomputed the next time it is needed.
-        try:
-            del self.traversal
-        except AttributeError:
-            pass  # No traversal to delete.
+        # Make every stored traversal be recomputed the next time it is needed.
+        _connections_changed()
 
     def merge_names(self):
         """
@@ -1193,10 +1199,10 @@ class Net(SkidlBaseObject):
             Traversal: A namedtuple containing lists of all connected nets and pins.
         """
 
-        try:
-            return self.traversal  # Return pre-existing traversal.
-        except AttributeError:
-            pass  # Compute the traversal if it's not available.
+        # Return the stored traversal unless connections have changed since.
+        traversal = self.__dict__.get("traversal")
+        if traversal is not None and traversal.epoch == _connection_epoch:
+            return traversal
 
         from .pin import PhantomPin
 
@@ -1227,7 +1233,9 @@ class Net(SkidlBaseObject):
         pins = set([p for p in pins if not isinstance(p, PhantomPin)])
 
         # Store the traversal.
-        self.traversal = Traversal(nets=list(nets), pins=list(pins))
+        self.traversal = Traversal(
+            nets=list(nets), pins=list(pins), epoch=_connection_epoch
+        )
 
         # Every net connected to this one should have the same traversal.
         for n in self.traversal.nets:
