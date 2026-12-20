@@ -122,7 +122,7 @@ skip_missing_interpreters = true
 [tool.tox.env_run_base]
 description = "test everything including SKiDL SPICE functions and schematic generation"
 pass_env = ["*"]
-set_env = { SKIDL_TOOL = "KICAD10", TEST_SPICE = "0" }
+set_env = { SKIDL_TOOL = "KICAD10", TEST_SPICE = "1" }
 deps = ["pytest"]
 change_dir = "{tox_root}/tests"
 commands = [
