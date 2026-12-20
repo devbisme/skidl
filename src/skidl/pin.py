@@ -516,29 +516,47 @@ class Pin(SkidlBaseObject):
                 f"Can't make a negative number ({num_copies}) of copies of a pin!",
             )
 
-        # Skip some Pin attributes that would cause an infinite recursion exception
-        # or naming clashes.
-        skip_attrs = ("nets", "num")
+        # Don't copy the nets (the copy is connected below). Don't copy the part
+        # either if one is given for the copy: copying a Part clones it, and
+        # Part.copy() gives each pin copy its new part. With no part given, the
+        # clone is kept so the copy isn't equal to the original pin.
+        skip_attrs = {"nets"}
+        if "part" in attribs:
+            skip_attrs.add("part")
 
         copies = []
         for _ in range(num_copies):
 
-            # Create a new pin to store the copy.
-            cpy = Pin()
-
-            # Copy stuff from the original pin to the copy.
+            # Create the copy by filling its attribute dict directly. This gives
+            # the same result as creating a Pin() and setting each attribute,
+            # without running Pin.__init__ and the property setters for every
+            # attribute, which made copying a part's pins slow.
+            cpy = Pin.__new__(Pin)
+            cpy_dict = cpy.__dict__
             for k, v in self.__dict__.items():
                 if k in skip_attrs:
                     continue
                 if isinstance(v, Iterable) and not isinstance(v, str):
                     # Copy the list with shallow copies of its items to the copy.
-                    setattr(cpy, k, copy(v))
-                else:
-                    setattr(cpy, k, v)
+                    v = copy(v)
+                cpy_dict[k] = v
+            cpy_dict["nets"] = []
 
-            # Copy gets the same pin number if the source is an actual pin.
-            # Otherwise, the copy will keep the random pin number it was given
-            # when it was created.
+            # Fill in anything Pin() sets that the original pin lacks.
+            for k, v in (
+                ("fields", {}),
+                ("part", None),
+                ("_name", ""),
+                ("stub", False),
+                ("do_erc", True),
+                ("func", pin_types.UNSPEC),
+            ):
+                cpy_dict.setdefault(k, v)
+            if "_num" not in cpy_dict:
+                cpy.num = random.randint(self.MAX_PIN_NUM + 1, sys.maxsize)
+
+            # Set the number again through its setter if the source is an actual
+            # pin. Otherwise the copy keeps the source's random pin number.
             if self.is_assigned():
                 cpy.num = self.num
 

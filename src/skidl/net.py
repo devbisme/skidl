@@ -129,6 +129,15 @@ def _connections_changed():
     _connection_epoch += 1
 
 
+def _pin_key(pin):
+    """
+    Return a hashable key that is equal for two pins exactly when Pin.__eq__
+    says they are: the same part (compared by identity, as Part does) and the
+    same normalized pin number.
+    """
+    return (id(pin.part), tuple(pin._normalize_num()))
+
+
 @export_to_all
 class Net(SkidlBaseObject):
     """
@@ -291,6 +300,13 @@ class Net(SkidlBaseObject):
         self.do_erc = True
         self._drive = pin_drives.NONE
         self._pins = []
+        # connect() must not add a pin equal to one already here, and scanning
+        # _pins for that made building a large net quadratic. So each pin's
+        # _pin_key() is kept in _pin_key_list, in step with _pins, and counted
+        # in _pin_keys for a fast lookup. Keys are stored when a pin is added,
+        # so removing it later is right even if its part or number changed.
+        self._pin_key_list = []
+        self._pin_keys = collections.Counter()
         self.circuit = None
         self._netclasses = NetClasses()  # Net classes directly assigned to this net.
         self.code = None  # This is the net number used in a KiCad netlist file.
@@ -965,18 +981,18 @@ class Net(SkidlBaseObject):
             # If this net has pins, just attach the other net to one of them.
             if self._pins:
                 self._pins[0].nets.append(net)
-                net._pins.append(self._pins[0])
+                net._add_pin(self._pins[0])
             # If the other net has pins, attach this net to a pin on the other net.
             elif net._pins:
                 net._pins[0].nets.append(self)
-                self._pins.append(net._pins[0])
+                self._add_pin(net._pins[0])
             # If neither net has any pins, then attach a phantom pin to one net
             # and then connect the nets together.
             else:
                 p = PhantomPin()
                 connect_pin(p)
                 self._pins[0].nets.append(net)
-                net._pins.append(self._pins[0])
+                net._add_pin(self._pins[0])
 
             # The drive and net class updates below must see the joined group.
             _connections_changed()
@@ -996,11 +1012,12 @@ class Net(SkidlBaseObject):
 
         def connect_pin(pin):
             """Connect a pin to this net."""
-            if pin not in self._pins:
+            # An equal pin (same part and number) may already be here.
+            if self._pin_keys[_pin_key(pin)] == 0:
                 if not pin.is_connected():
                     # Remove the pin from the no-connect net if it is attached to it.
                     pin.disconnect()
-                self._pins.append(pin)
+                self._add_pin(pin)
                 pin.nets.append(self)
                 _connections_changed()
                 pin.stub = self.stub  # Update pin stub net for generating schematics.
@@ -1049,6 +1066,13 @@ class Net(SkidlBaseObject):
 
         return self
 
+    def _add_pin(self, pin):
+        """Append a pin to this net's pin list and count its key."""
+        key = _pin_key(pin)
+        self._pins.append(pin)
+        self._pin_key_list.append(key)
+        self._pin_keys[key] += 1
+
     def disconnect(self, pin):
         """
         Remove a pin from this net but not from other nets it's attached to.
@@ -1057,9 +1081,15 @@ class Net(SkidlBaseObject):
             pin (Pin): The pin to disconnect from this net.
         """
         try:
-            self._pins.remove(pin)
+            # The first pin equal to this one, as list.remove() would find.
+            i = self._pins.index(pin)
         except ValueError:
             return  # Pin wasn't in the list, so abort.
+        del self._pins[i]
+        key = self._pin_key_list.pop(i)
+        self._pin_keys[key] -= 1
+        if self._pin_keys[key] <= 0:
+            del self._pin_keys[key]
 
         # Make every stored traversal be recomputed the next time it is needed.
         _connections_changed()
