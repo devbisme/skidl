@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skidl"
-version = "3.0.0"
+version = "3.1.0"
 description = "A Python package for textually describing electronic circuit schematics."
 authors = [{ name = "Dave Vandenbout", email = "dave@vdb.name" }]
 license = "MIT"
@@ -25,7 +25,7 @@ dynamic = ["readme"]
 dependencies = [
     "schematizer >= 0.3.0",
     "kinet2pcb >= 1.1.4",
-    "simp_sexp >= 0.3.1",
+    "simp_sexp >= 0.3.3",
     "inspice; python_version>='3.11'",
     "ply",
     "rich",

@@ -1,5 +1,25 @@
 # History
 
+## 3.1.0 (2026-12-20)
+
+- `skidl-part-search` has two new options: `--show-sources` reports the tool, library search paths and part search database in use, and `--no-db` searches the part libraries directly instead of the database. `search_parts()` takes a matching `use_db` argument.
+- Fixed the part search database recording some libraries under paths relative to the current directory, which made it re-read them on every search and report a missing `FPGA_Lattice` file.
+- Every KiCad tool now falls back to `KICAD_SYMBOL_DIR` when its own `KICADxx_SYMBOL_DIR` isn't set, so one variable can serve all KiCad versions.
+- Added `Circuit.generate_generic_netlist()` to write the generic netlist used for schematic generation to a file. That netlist now includes each symbol's pin name style.
+- Schematic generation no longer depends on whether parts have footprints.
+- `V` and `I` SPICE sources accept an `ac_value` for AC analysis alongside their DC value.
+- Generated SPICE netlists include `.option rshunt=1e12`, so floating nodes no longer make the circuit matrix singular.
+- Fixed a `NameError` when a connected pin has no matching SPICE pin; the error is now logged as intended.
+- SPICE subcircuits keep their node order when a pin is unconnected.
+- KiCad footprint library tables with quoted `type` fields now load.
+- `netlist_to_skidl` keeps net variables distinct from each other and from reserved names (#332).
+- Fixed pins keeping stale `p<number>` aliases: the random alias every new pin starts with, and the old alias after renumbering. A pin whose name equals its number no longer loses that alias when copied.
+- Faster circuit building and checking:
+  - `import skidl` no longer loads InSpice and matplotlib until SPICE is used (about 0.65 s to 0.13 s, and 81 MB to 32 MB).
+  - Connecting many pins to one net is no longer quadratic (4000 pins: 22 s to 0.35 s).
+  - Recording where objects are created, ERC net lookups, merging net names, `Circuit.get_nets()` and copying parts are all faster.
+- Requires `schematizer >= 0.3.0` and `simp_sexp >= 0.3.3`. The newer `simp_sexp` parses KiCad files and writes netlists faster.
+
 ## 3.0.0 (2026-10-16)
 
 - Schematic generation moved into the separate `schematizer` package. `generate_schematic()` is unchanged for users: it emits a generic netlist and hands it to `schematizer`, which does placement, routing, and file writing.
