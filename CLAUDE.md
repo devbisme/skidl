@@ -24,7 +24,11 @@ export KICAD9_SYMBOL_DIR=/usr/share/kicad/symbols      # or wherever KiCad 9 ins
 export KICAD9_FOOTPRINT_DIR=/usr/share/kicad/footprints  # footprint libraries
 ```
 
-Replace `9` with your KiCad version (6, 7, 8, 9, 10). Without these, SKiDL will warn that default libraries are unavailable.
+Replace `9` with your KiCad version (5, 6, 7, 8, 9, 10).
+
+For symbols, each KiCad tool tries its own `KICADxx_SYMBOL_DIR` first and falls back to `KICAD_SYMBOL_DIR`, so `KICAD_SYMBOL_DIR` alone serves every version. If neither is set for a version, SKiDL warns once for that version and searches only the current directory for its libraries. This logic lives in `src/skidl/tools/kicad_lib_paths.py` and is tested in `tests/unit_tests/test_default_lib_paths.py`.
+
+A stored `.skidlcfg` (see `config_.py`) that contains `lib_search_paths` takes precedence: the environment variables are only read for tools missing from it.
 
 ## Circuit Design API
 
