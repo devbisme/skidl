@@ -916,7 +916,10 @@ class Pin(SkidlBaseObject):
         Delete the pin number.
         """
         try:
-            self.aliases.discard(self._num)
+            # Remove the alias the setter added for this number, which has a
+            # "p" prefix. (A bare-number alias may be the pin's name.)
+            if self._num:
+                self.aliases.discard(f"p{self._num}")
             self._num = None
         except AttributeError:
             pass
