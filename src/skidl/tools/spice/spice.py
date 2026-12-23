@@ -323,6 +323,7 @@ def gen_netlist(self, **kwargs):
 
     # Merge multi-segment nets or else the SPICE netlist will be malformed.
     self.merge_nets()
+    _assign_node_names(self)
 
     from InSpice.Spice.Library import SpiceLibrary
     from InSpice.Spice.Netlist import (
@@ -419,27 +420,67 @@ def gen_netlist(self, **kwargs):
 
 def _legalize_net_name(name):
     """Replace any special chars in a name because Spice doesn't like them."""
-    return re.sub(r"\W", "_", name)
+    return re.sub(r"\W", "_", str(name))
+
+
+def _assign_node_names(circuit):
+    """
+    Map each net name of a circuit to its own SPICE node name.
+
+    A name that node() already returned stays valid when a colliding net is added
+    later. Otherwise, a legal net name stays as it is, unless node() gave it to
+    another net. Other names that legalize to a node name in use get a numeric
+    suffix, in sorted name order.
+    """
+    names = sorted({net.name for net in circuit.nets}, key=str)
+    legal_names = {name: _legalize_net_name(name) for name in names}
+    old_names = circuit._spice_node_names
+    node_names = {name: old_names[name] for name in names if name in old_names}
+    used = set(node_names.values())
+    for name in names:
+        if name == legal_names[name] and name not in used:
+            node_names.setdefault(name, name)
+            used.add(node_names[name])
+    reserved = set(legal_names.values())  # A suffixed name must avoid these.
+    for name in names:
+        if name in node_names:
+            continue
+        node_name, suffix = legal_names[name], 1
+        while node_name in used or (suffix > 1 and node_name in reserved):
+            suffix += 1
+            node_name = f"{legal_names[name]}_{suffix}"
+        node_names[name] = node_name
+        used.add(node_name)
+    circuit._spice_node_names = node_names
+    return node_names
+
+
+def _net_node_name(net):
+    """Return the SPICE node name of a net."""
+    node_names = getattr(net.circuit, "_spice_node_names", {})
+    if net.name not in node_names and net.circuit is not None:
+        node_names = _assign_node_names(net.circuit)
+    return node_names.get(net.name, _legalize_net_name(net.name))
 
 
 @export_to_all
 def node(net_pin_part):
     if isinstance(net_pin_part, Net):
         # Replace any special chars in a net name because Spice doesn't like them.
-        return _legalize_net_name(net_pin_part.name)
+        return _net_node_name(net_pin_part)
     if isinstance(net_pin_part, Pin):
         # Replace any special chars in a net name because Spice doesn't like them.
-        return _legalize_net_name(net_pin_part.net.name)
+        return _net_node_name(net_pin_part.net)
     if isinstance(net_pin_part, Part):
         return net_pin_part.ref
 
 
 def _xspice_node(net_or_pin):
     if isinstance(net_or_pin, Net):
-        return _legalize_net_name(net_or_pin.name)
+        return _net_node_name(net_or_pin)
     if isinstance(net_or_pin, Pin):
         if net_or_pin.is_connected():
-            return _legalize_net_name(net_or_pin.net.name)
+            return _net_node_name(net_or_pin.net)
         else:
             # For XSPICE parts, unconnected pins are connected to NULL node.
             return "NULL"

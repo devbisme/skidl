@@ -176,6 +176,7 @@ class Circuit(SkidlBaseObject):
             # parent Circuit object.
             self.circuit_stack = deque()
         self.erc_assertion_list = []
+        self._spice_node_names = {}
         self.no_files = False  # Allow creation of files for netlists, ERC, libs, etc.
 
         # Clear the name heap for nets, parts, etc.

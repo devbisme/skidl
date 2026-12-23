@@ -214,6 +214,42 @@ def test_subcircuit_unconnected_pin(tmp_path):
     assert line == [f"{tri.ref} a NC_{tri.ref}_2 c tri"]
 
 
+def test_colliding_net_names():
+    reset()
+    set_default_tool(SPICE)
+
+    # All three names legalize to "_5V".
+    pos, neg, legal = Net("+5V"), Net("-5V"), Net("_5V")
+    r1, r2, r3 = (R(value=1 @ u_kOhm) for _ in range(3))
+    pos & r1 & neg & r2 & legal & r3 & pos
+    Net(5)  # An unused net with an integer name must not stop the netlist.
+
+    lines = str(generate_netlist()).splitlines()
+    nodes = [node(pos), node(neg), node(legal)]
+    assert len(set(nodes)) == 3
+    assert node(legal) == "_5V"  # A legal name keeps its node name.
+    assert [l.split()[1:3] for l in lines if l.startswith("R")] == [
+        [nodes[0], nodes[1]],
+        [nodes[1], nodes[2]],
+        [nodes[2], nodes[0]],
+    ]
+
+    # reset() forgets the names. A name returned by node() stays valid when a
+    # colliding net is added later.
+    reset()
+    set_default_tool(SPICE)
+    neg = Net("-5V")
+    assert node(neg) == "_5V"
+    pos = Net("+5V")
+    pos & R(value=1 @ u_kOhm) & neg
+    lines = str(generate_netlist()).splitlines()
+    assert node(neg) == "_5V"
+    assert node(pos) != "_5V"
+    assert [l.split()[1:3] for l in lines if l.startswith("R")] == [
+        [node(pos), node(neg)]
+    ]
+
+
 def _dc_and_ac_response(circ, net_node):
     """
     Return the DC operating-point voltage and the AC magnitudes at a node.
