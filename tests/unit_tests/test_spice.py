@@ -214,6 +214,33 @@ def test_subcircuit_unconnected_pin(tmp_path):
     assert line == [f"{tri.ref} a NC_{tri.ref}_2 c tri"]
 
 
+def test_unconnected_pin_node_names_are_unique(tmp_path):
+    reset()
+    set_default_tool(SPICE)
+
+    lib_file = tmp_path / "tri.lib"
+    lib_file.write_text(
+        "* tri\n.subckt tri p1 p2 p3\nR1 p1 p2 1k\nR2 p2 p3 1k\n.ends\n"
+    )
+    lib = SchLib(str(lib_file), tool=SPICE)
+    # Both refs legalize to "X_1", and the net (in another case) already uses the
+    # placeholder name of their unconnected pin p2.
+    tris = [Part(lib, "tri", ref=ref) for ref in ("X+1", "X-1")]
+    net, c = Net("nc_x_1_2"), Net("c")
+    for tri in tris:
+        tri[1] += net
+        tri[3] += c
+
+    # Generating the netlist again must give the same names.
+    for _ in range(2):
+        lines = str(generate_netlist()).splitlines()
+        nodes = [l.split()[1:4] for l in lines if l.startswith("X")]
+        assert nodes == [
+            ["nc_x_1_2", "NC_X_1_2_2", "c"],
+            ["nc_x_1_2", "NC_X_1_2_3", "c"],
+        ]
+
+
 def test_colliding_net_names():
     reset()
     set_default_tool(SPICE)
@@ -247,6 +274,26 @@ def test_colliding_net_names():
     assert node(pos) != "_5V"
     assert [l.split()[1:3] for l in lines if l.startswith("R")] == [
         [node(pos), node(neg)]
+    ]
+
+
+def test_net_names_differing_by_case():
+    reset()
+    set_default_tool(SPICE)
+
+    # SPICE ignores case, so these must not share a node. "Out_2" checks that a
+    # suffixed name also avoids existing names regardless of case.
+    upper, lower, suffixed = Net("OUT"), Net("out"), Net("Out_2")
+    r1, r2, r3 = (R(value=1 @ u_kOhm) for _ in range(3))
+    upper & r1 & lower & r2 & suffixed & r3 & upper
+
+    lines = str(generate_netlist()).splitlines()
+    nodes = [node(upper), node(lower), node(suffixed)]
+    assert nodes == ["OUT", "out_3", "Out_2"]
+    assert [l.split()[1:3] for l in lines if l.startswith("R")] == [
+        [nodes[0], nodes[1]],
+        [nodes[1], nodes[2]],
+        [nodes[2], nodes[0]],
     ]
 
 

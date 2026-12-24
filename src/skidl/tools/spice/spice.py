@@ -19,6 +19,7 @@ from skidl import Alias, Net, LIBRARY, Part, Pin
 from skidl.logger import active_logger
 from skidl.utilities import (
     INDEX_SEPARATOR,
+    add_unique_suffix,
     export_to_all,
     find_and_open_file,
     find_and_read_file,
@@ -430,27 +431,28 @@ def _assign_node_names(circuit):
     A name that node() already returned stays valid when a colliding net is added
     later. Otherwise, a legal net name stays as it is, unless node() gave it to
     another net. Other names that legalize to a node name in use get a numeric
-    suffix, in sorted name order.
+    suffix, in sorted name order. SPICE ignores case, so names that differ only
+    by case also collide.
     """
     names = sorted({net.name for net in circuit.nets}, key=str)
     legal_names = {name: _legalize_net_name(name) for name in names}
     old_names = circuit._spice_node_names
     node_names = {name: old_names[name] for name in names if name in old_names}
-    used = set(node_names.values())
+    used = {node_name.lower() for node_name in node_names.values()}
     for name in names:
-        if name == legal_names[name] and name not in used:
+        if name == legal_names[name] and name.lower() not in used:
             node_names.setdefault(name, name)
-            used.add(node_names[name])
-    reserved = set(legal_names.values())  # A suffixed name must avoid these.
+            used.add(node_names[name].lower())
+    # A suffixed name must avoid these.
+    reserved = {legal_name.lower() for legal_name in legal_names.values()}
     for name in names:
         if name in node_names:
             continue
-        node_name, suffix = legal_names[name], 1
-        while node_name in used or (suffix > 1 and node_name in reserved):
-            suffix += 1
-            node_name = f"{legal_names[name]}_{suffix}"
+        node_name = legal_names[name]
+        if node_name.lower() in used:
+            node_name = add_unique_suffix(node_name, used | reserved, key=str.lower)
         node_names[name] = node_name
-        used.add(node_name)
+        used.add(node_name.lower())
     circuit._spice_node_names = node_names
     return node_names
 
@@ -461,6 +463,22 @@ def _net_node_name(net):
     if net.name not in node_names and net.circuit is not None:
         node_names = _assign_node_names(net.circuit)
     return node_names.get(net.name, _legalize_net_name(net.name))
+
+
+def _unconnected_node_name(part, pin):
+    """
+    Return a SPICE node name for an unconnected pin that nothing else uses.
+
+    The name is stored with those of the nets so later unconnected pins avoid it.
+    _assign_node_names() drops it when the next netlist is generated.
+    """
+    node_names = part.circuit._spice_node_names
+    used = {node_name.lower() for node_name in node_names.values()}
+    node_name = _legalize_net_name(f"NC_{part.ref}_{pin.num}")
+    if node_name.lower() in used:
+        node_name = add_unique_suffix(node_name, used, key=str.lower)
+    node_names[("NC", id(pin))] = node_name  # A tuple can't match a net name.
+    return node_name
 
 
 @export_to_all
@@ -623,7 +641,7 @@ def add_subcircuit_to_circuit(part, circuit):
             (
                 node(pin)
                 if pin.is_connected()
-                else _legalize_net_name(f"NC_{part.ref}_{pin.num}")
+                else _unconnected_node_name(part, pin)
             )
             for pin in getattr(part, "reordered_part_pins", part.pins)
         ]

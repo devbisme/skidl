@@ -572,6 +572,25 @@ def get_unique_name(lst, attrib, prefix, initial=None):
     return name
 
 
+def add_unique_suffix(base, taken, key=str):
+    """
+    Append the first numeric suffix (_2, _3, ...) that makes a name unique.
+
+    Args:
+        base (str): The name that needs a suffix.
+        taken: Set of names that can't be used, already converted with key.
+        key: Function applied to a candidate name before looking for it in taken
+            (e.g., str.lower for names that ignore case).
+
+    Returns:
+        str: The base name with a suffix.
+    """
+    suffix = 2
+    while key(f"{base}_{suffix}") in taken:
+        suffix += 1
+    return f"{base}_{suffix}"
+
+
 @export_to_all
 def rmv_unique_name(lst, attrib, name):
     """

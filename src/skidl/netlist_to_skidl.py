@@ -17,6 +17,7 @@ from collections import defaultdict
 from simp_sexp import Sexp
 from typing import List, Set
 from .logger import active_logger  # Import the active_logger
+from .utilities import add_unique_suffix
 
 
 class Sheet:
@@ -277,12 +278,10 @@ class HierarchicalConverter:
             str: An identifier used for this net in every generated file.
         """
         if net_name not in self.net_ids:
-            base = legalize_name(net_name)
-            ident, n = base, 1
+            ident = legalize_name(net_name)
             used = set(self.net_ids.values()) | self.reserved_identifiers()
-            while ident in used:
-                n += 1
-                ident = f"{base}_{n}"
+            if ident in used:
+                ident = add_unique_suffix(ident, used)
             self.net_ids[net_name] = ident
         return self.net_ids[net_name]
 
