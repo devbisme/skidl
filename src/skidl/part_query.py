@@ -204,37 +204,26 @@ def _tokenize_query(query):
         if not expanded_tokens:
             return []
 
-        # Convert single tokens or nested lists to OR groups
-        or_groups = []
-        current_and_group = []
+        or_groups = []  # Finished alternatives, separated by "|".
+        and_groups = [[]]  # Alternatives of the AND expression being read.
 
         for token in expanded_tokens:
             if token == "|":
-                if current_and_group:
-                    or_groups.append(current_and_group)
-                    current_and_group = []
-            elif isinstance(token, list):
-                # This is a nested structure from parentheses
-                nested_or_groups = _distribute_terms(token)
-
-                if not current_and_group:
-                    # No preceding terms, just add the nested groups
-                    or_groups.extend(nested_or_groups)
-                else:
-                    # Distribute current AND terms across nested OR groups
-                    for nested_group in nested_or_groups:
-                        combined_group = current_and_group + nested_group
-                        or_groups.append(combined_group)
-                    current_and_group = []
+                or_groups.extend(and_groups)
+                and_groups = [[]]
             else:
-                # Regular term
-                current_and_group.append(token)
+                # A parenthesized structure can hold several alternatives, and
+                # each one is combined with all the terms around it.
+                if isinstance(token, list):
+                    alternatives = _distribute_terms(token) or [[]]
+                else:
+                    alternatives = [[token]]
+                and_groups = [a + b for a in and_groups for b in alternatives]
 
-        # Add any remaining AND group
-        if current_and_group:
-            or_groups.append(current_and_group)
+        or_groups.extend(and_groups)
 
-        return or_groups
+        # Empty groups come from empty queries, parentheses or "|" operands.
+        return [group for group in or_groups if group]
 
     # Main tokenization logic
     if not query or not query.strip():
@@ -249,8 +238,7 @@ def _tokenize_query(query):
     # Third pass: convert to OR groups with AND terms
     or_groups = _distribute_terms(expanded)
 
-    # Filter out empty groups
-    return [group for group in or_groups if group]
+    return or_groups
 
 
 # Result of a part search.
