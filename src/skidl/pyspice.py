@@ -18,24 +18,27 @@ from skidl.logger import active_logger
 
 
 def abort_if_spice_unavailable():
-    if "InSpice" not in sys.modules:
+    """Raise ImportError if SPICE can't be used with this Python installation."""
+    too_old = sys.version_info < (3, 12)
+    if too_old or "InSpice" not in sys.modules:
         msg = "InSpice package is not available. SPICE simulation is not possible."
-        if sys.version_info < (3, 11):
-            # InSpice is not available for Python 3.10 or earlier.
-            msg += " Upgrade to Python 3.11 or later and install InSpice to enable SPICE simulation."
+        if too_old:
+            # Old InSpice releases install on Python 3.11 or earlier, but don't work.
+            msg += " Upgrade to Python 3.12 or later and install InSpice to enable SPICE simulation."
         else:
             # InSpice is not installed, so raise an ImportError.
             msg += " Install InSpice to enable SPICE simulation."
         active_logger.raise_(ImportError, msg)
 
 
-# InSpice may not be installed because of Python version.
+# InSpice may not be installed, or may be an old release that doesn't work with
+# this version of Python.
 try:
     from InSpice import *
     from InSpice.Unit import *
 except ImportError:
-    abort_if_spice_unavailable()
     pass
+abort_if_spice_unavailable()
 
 from skidl import *
 from .tools.spice import *

@@ -3,11 +3,19 @@
 # The MIT License (MIT) - Copyright (c) Dave Vandenbout.
 
 import os
+import sys
+
 import pytest
 
-# Skip entire module unless default tool is KICAD5.
+# Skip entire module unless SPICE testing is enabled.
 if os.getenv("TEST_SPICE") != "1":
     pytest.skip("Skip SPICE tests", allow_module_level=True)
+
+# InSpice (needed by skidl.pyspice) requires Python 3.12 or later. This checks the
+# version rather than using importorskip() so that a missing InSpice still fails
+# on the Python versions where it should have been installed.
+if sys.version_info < (3, 12):
+    pytest.skip("InSpice requires Python 3.12 or later", allow_module_level=True)
 
 try:
     import matplotlib.pyplot as plt

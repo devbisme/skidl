@@ -1,5 +1,9 @@
 # History
 
+## Unreleased
+
+- SPICE simulation now requires Python 3.12 or later, because the InSpice releases that install on earlier versions don't work there. The rest of SKiDL still runs on earlier versions, where importing `skidl.pyspice` raises an `ImportError` that explains this.
+
 ## 3.1.0 (2026-12-20)
 
 - `skidl-part-search` has two new options: `--show-sources` reports the tool, library search paths and part search database in use, and `--no-db` searches the part libraries directly instead of the database. `search_parts()` takes a matching `use_db` argument.
