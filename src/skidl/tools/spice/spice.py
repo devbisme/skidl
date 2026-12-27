@@ -634,6 +634,12 @@ def add_subcircuit_to_circuit(part, circuit):
     # If the part was converted for use by SPICE, then use the reordered pins that match the order of the
     # SPICE part pins. Otherwise, the part is an actual SPICE part so its pins in their original order.
     args.append(part.name)
+    # The reordered pins may belong to a template rather than this instance.
+    # Resolve their numbers on the actual part, as in _get_kwargs().
+    if hasattr(part, "reordered_part_pins"):
+        pins = [part[pin.num] for pin in part.reordered_part_pins]
+    else:
+        pins = part.pins
     # Unconnected pins still need a node or the nodes after them shift into
     # the wrong subcircuit ports, so give each one its own floating node.
     args.extend(
@@ -643,7 +649,7 @@ def add_subcircuit_to_circuit(part, circuit):
                 if pin.is_connected()
                 else _unconnected_node_name(part, pin)
             )
-            for pin in getattr(part, "reordered_part_pins", part.pins)
+            for pin in pins
         ]
     )
 
