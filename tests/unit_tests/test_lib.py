@@ -407,3 +407,62 @@ def test_lib_custom():
     lib = SchLib(lib_name)
     # Check that the part can be instantiated.
     part = lib["220-3342-00-0602J"]
+
+
+@pytest.mark.parametrize("tool", [KICAD6, KICAD7, KICAD8, KICAD9, KICAD10])
+def test_extended_symbol_keeps_its_own_properties(tool, tmp_path):
+    """Test that a symbol which extends another only inherits the properties it lacks."""
+    (tmp_path / "Derived.kicad_sym").write_text(
+        """(kicad_symbol_lib (version 20211014) (generator kicad_symbol_editor)
+  (symbol "OPA_SOIC"
+    (property "Reference" "U" (id 0) (at 0 0 0))
+    (property "Value" "OPA_SOIC" (id 1) (at 0 0 0))
+    (property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm" (id 2) (at 0 0 0))
+    (property "ki_fp_filters" "SOIC*3.9x4.9mm*P1.27mm*" (id 3) (at 0 0 0))
+    (property "Manufacturer" "ACME" (id 4) (at 0 0 0))
+    (property "Order Code" "OPA-S" (id 5) (at 0 0 0))
+    (symbol "OPA_SOIC_1_1"
+      (pin input line (at -5.08 0 0) (length 2.54) (name "IN") (number "1"))
+      (pin output line (at 5.08 0 180) (length 2.54) (name "OUT") (number "2"))
+    )
+  )
+  (symbol "OPA_MSOP" (extends "OPA_SOIC")
+    (property "Reference" "U" (id 0) (at 0 0 0))
+    (property "Value" "OPA_MSOP" (id 1) (at 0 0 0))
+    (property "Footprint" "Package_SO:MSOP-8_3x3mm_P0.65mm" (id 2) (at 0 0 0))
+    (property "ki_fp_filters" "MSOP*3x3mm*P0.65mm*" (id 3) (at 0 0 0))
+    (property "Order Code" "OPA-M" (id 4) (at 0 0 0))
+    (property "Pins" "2" (id 5) (at 0 0 0))
+  )
+  (symbol "OPA_NO_FP" (extends "OPA_SOIC")
+    (property "Reference" "U" (id 0) (at 0 0 0))
+    (property "Value" "OPA_NO_FP" (id 1) (at 0 0 0))
+    (property "Footprint" "" (id 2) (at 0 0 0))
+  )
+)
+"""
+    )
+    # Libraries are parsed using the functions of the default tool.
+    set_default_tool(tool)
+    lib_search_paths[tool] = [str(tmp_path)]
+    lib = SchLib("Derived", tool=tool, use_cache=False, use_pickle=False)
+
+    # Properties in the child override those in the parent.
+    child = Part(lib, "OPA_MSOP", dest=TEMPLATE)
+    assert child.value == "OPA_MSOP"
+    assert child.footprint == "Package_SO:MSOP-8_3x3mm_P0.65mm"
+    assert child.ki_fp_filters == "MSOP*3x3mm*P0.65mm*"
+    assert child.order_code == "OPA-M"
+
+    # Everything else comes from the parent.
+    assert child.manufacturer == "ACME"
+    assert {pin.name for pin in child.pins} == {"IN", "OUT"}
+
+    # An empty property doesn't replace the one in the parent.
+    no_fp = Part(lib, "OPA_NO_FP", dest=TEMPLATE)
+    assert no_fp.footprint == "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+
+    # The parent isn't changed by the symbols that extend it.
+    parent = Part(lib, "OPA_SOIC", dest=TEMPLATE)
+    assert parent.footprint == "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+    assert parent.ki_fp_filters == "SOIC*3.9x4.9mm*P1.27mm*"

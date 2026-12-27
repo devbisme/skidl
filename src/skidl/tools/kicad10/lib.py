@@ -286,6 +286,14 @@ def parse_lib_part(part, partial_parse):
             except KeyError:
                 pass
 
+        # Also remove any parent properties that the child sets for itself, such as the
+        # footprint. Only strings are removed so that a property which has the same name
+        # as an internal attribute (e.g., "pins") doesn't affect it.
+        for prop in part_defn.search("/symbol/property", ignore_case=True):
+            property_key = prop[1].lower()
+            if prop[2] and isinstance(parent_part_dict.get(property_key), str):
+                del parent_part_dict[property_key]
+
         # Overwrite child with the parent part.
         vars(part).update(parent_part_dict)
 
