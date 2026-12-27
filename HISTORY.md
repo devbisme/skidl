@@ -5,6 +5,10 @@
 - Fixed SPICE netlists silently joining different nets whose names become the same SPICE node name, such as `+5V` and `-5V` (both `_5V`), or `OUT` and `out` (SPICE ignores case). Colliding names now get a numeric suffix; use `node(net)` to get a net's actual node name (#341).
 - Placeholder nodes for unconnected SPICE subcircuit pins can no longer collide with a net or with each other.
 - SPICE simulation now requires Python 3.12 or later, because the InSpice releases that install on earlier versions don't work there. The rest of SKiDL still runs on earlier versions, where importing `skidl.pyspice` raises an `ImportError` that explains this.
+- Fixed `search_footprints()` and `search_footprints_iter()` raising a `TypeError` instead of searching the directories in `footprint_search_paths`.
+- Footprint searches now include libraries from nested tables (`(type "Table")` entries in `fp-lib-table`), which is how KiCad 10 refers to its stock libraries.
+- Parts derived from another KiCad symbol (using `extends`) now get their own footprint, footprint filters and custom properties instead of their parent's. Properties that are missing or empty are still inherited.
+- `config.store()` no longer stores `backup_lib_name` and `backup_lib_file_name` when they're just the defaults derived from the running script, which made every other script use that script's backup library. Delete these entries from an existing `.skidlcfg` file if you didn't set them yourself.
 
 ## 3.1.0 (2026-12-20)
 

@@ -834,23 +834,34 @@ class FootprintCache(dict):
 
     def load(self, path):
         """
-        Load cache with footprints from libraries in fp-lib-table file.
+        Load cache with footprints from the libraries in a footprint library table.
 
-        Reads the fp-lib-table file in the given path to identify and load
-        footprint libraries into the cache.
+        A table can refer to other tables, as KiCad 10 does for its stock libraries.
+        The libraries in those are loaded as well. If a nickname is used more than once,
+        a library listed directly in a table overrides one from a table it refers to.
 
         Args:
-            path (str): Path to directory containing fp-lib-table file.
-                       If no fp-lib-table is found, treats the path itself as a module library.
+            path (str): Path to a footprint library table or to a directory containing
+                       an fp-lib-table file. If a directory has no fp-lib-table, then
+                       the directory itself is treated as a module library.
+        """
+        self._load(expand_path(path), ())
+
+    def _load(self, path, parent_tables):
+        """
+        Load cache with footprints from a table, a directory with a table, or a library.
+
+        Args:
+            path (str): Expanded path to the table or directory.
+            parent_tables (tuple): Paths of the tables that led to this one. Used to
+                       detect tables that refer to each other.
         """
 
-        # Expand any env. vars and/or user in the path.
-        path = expand_path(path)
-
         # Read contents of footprint library file into a single string.
+        tbl_file = path if os.path.isfile(path) else os.path.join(path, "fp-lib-table")
         try:
             # Look for fp-lib-table file and read its entries into a table of footprint module libs.
-            with open(os.path.join(path, "fp-lib-table")) as fp:
+            with open(tbl_file) as fp:
                 tbl = fp.read()
         except FileNotFoundError:
             # fp-lib-table file was not found, so create a table containing the path directory
@@ -859,64 +870,66 @@ class FootprintCache(dict):
             tbl = f'(fp_lib_table\n(lib (name {nickname})(type KiCad)(uri {path})(options "")(descr ""))\n)'
 
         # Get individual "(lib ...)" entries from the string.
-        libs = re.findall(
+        entries = re.findall(
             r"\(\s*lib\s* .*? \)\)", tbl, flags=re.IGNORECASE | re.VERBOSE | re.DOTALL
         )
 
-        # Add the footprint modules found in each enabled KiCad library.
-        for lib in libs:
+        def get_field(entry, field):
+            """Return the unquoted value of a field in a table entry."""
+            value = re.findall(
+                rf'(?:\(\s*{field}\s*) ("[^"]*?"|[^)]*?) (?:\s*\))',
+                entry,
+                flags=re.IGNORECASE | re.VERBOSE,
+            )[0]
+            return rmv_quotes(value)
+
+        # Sort the enabled entries into footprint libraries and nested tables.
+        # Anything else is skipped (primarily git repos).
+        libs, nested_tbls = [], []
+        for entry in entries:
 
             # Skip disabled libraries.
-            disabled = re.findall(
-                r"\(\s*disabled\s*\)", lib, flags=re.IGNORECASE | re.VERBOSE
-            )
-            if disabled:
+            if re.search(r"\(\s*disabled\s*\)", entry, flags=re.IGNORECASE):
                 continue
 
-            # Skip non-KiCad libraries (primarily git repos).
-            type_ = re.findall(
-                r'(?:\(\s*type\s*) ("[^"]*?"|[^)]*?) (?:\s*\))',
-                lib,
-                flags=re.IGNORECASE | re.VERBOSE,
-            )[0]
-            # Remove any quotes around the type before checking it.
-            type_ = rmv_quotes(type_)
-            if type_.lower() != "kicad":
+            type_ = get_field(entry, "type").lower()
+            if type_ not in ("kicad", "table"):
                 continue
-
-            # Get the library directory and nickname.
-            uri = re.findall(
-                r'(?:\(\s*uri\s*) ("[^"]*?"|[^)]*?) (?:\s*\))',
-                lib,
-                flags=re.IGNORECASE | re.VERBOSE,
-            )[0]
-            nickname = re.findall(
-                r'(?:\(\s*name\s*) ("[^"]*?"|[^)]*?) (?:\s*\))',
-                lib,
-                flags=re.IGNORECASE | re.VERBOSE,
-            )[0]
-
-            # Remove any quotes around the URI or nickname.
-            uri = rmv_quotes(uri)
-            nickname = rmv_quotes(nickname)
 
             # Expand environment variables and ~ in the URI.
-            uri = expand_path(uri)
+            uri = expand_path(get_field(entry, "uri"))
 
-            # Look for unexpanded env vars and skip this loop iteration if found.
-            def get_env_vars(s):
-                """Return a list of environment variables found in a string."""
-                env_vars = []
-                for env_var_re in (r"\${([^}]*)}", r"\$(\w+)", r"%(\w+)%"):
-                    env_vars.extend(re.findall(env_var_re, s))
-                return env_vars
-
-            unexpanded_vars = get_env_vars(uri)
+            # Skip this entry if there are any unexpanded env vars.
+            unexpanded_vars = []
+            for env_var_re in (r"\${([^}]*)}", r"\$(\w+)", r"%(\w+)%"):
+                unexpanded_vars.extend(re.findall(env_var_re, uri))
             if unexpanded_vars:
                 active_logger.bare_warning(
                     f"There are some undefined environment variables: {' '.join(unexpanded_vars)}"
                 )
                 continue
+
+            if type_ == "table":
+                nested_tbls.append(uri)
+            else:
+                libs.append((get_field(entry, "name"), uri))
+
+        # Load the nested tables first so the libraries in this table override them.
+        parent_tables = (*parent_tables, os.path.realpath(tbl_file))
+        for nested_tbl in nested_tbls:
+            if not os.path.isfile(nested_tbl):
+                active_logger.bare_warning(
+                    f"Footprint library table not found: {nested_tbl}"
+                )
+            elif os.path.realpath(nested_tbl) in parent_tables:
+                active_logger.bare_warning(
+                    f"Footprint library table refers to itself: {nested_tbl}"
+                )
+            else:
+                self._load(nested_tbl, parent_tables)
+
+        # Add the footprint modules found in each library.
+        for nickname, uri in libs:
 
             # Get a list of all the footprint module files in the top-level of the library URI.
             try:
@@ -974,7 +987,9 @@ def search_footprints_iter(terms, tool=None):
     # footprint files from all the directories in the search paths.
     if not footprint_cache.valid:
         footprint_cache.clear()
-        footprint_cache.load(skidl.footprint_search_paths[tool])
+        # A path is empty if no fp-lib-table was found for the tool.
+        for path in filter(None, to_list(skidl.footprint_search_paths[tool])):
+            footprint_cache.load(path)
 
     # Get the number of footprint libraries to be searched..
     num_fp_libs = len(footprint_cache)

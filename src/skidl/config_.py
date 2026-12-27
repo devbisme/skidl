@@ -154,7 +154,11 @@ class Config(dict):
         """
         path = expand_path(os.path.join(dir, self.cfg_file_name))
         with open(path, "w") as cfg_fp:
-            json.dump(self, cfg_fp, indent=4)
+            json.dump(self._storable(), cfg_fp, indent=4)
+
+    def _storable(self):
+        """Return a dictionary of the settings that should be stored."""
+        return dict(self)
 
 
 @export_to_all
@@ -210,8 +214,16 @@ class SkidlConfig(Config):
                     ].default_lib_paths()
 
         # If no configuration files were found, set base name of default backup part library.
-        self.backup_lib_name = self.get("backup_lib_name", get_script_name())
-        self.backup_lib_file_name = self.get("backup_lib_file_name", self.backup_lib_name + lib_suffixes[SKIDL])
+        # These defaults depend upon the script that's running, so remember them in order to
+        # keep them out of any stored configuration. (Bypass __setattr__ so the record of the
+        # defaults isn't stored, either.)
+        script_defaults = self.__dict__["_script_defaults"] = {}
+        if "backup_lib_name" not in self:
+            self.backup_lib_name = script_defaults["backup_lib_name"] = get_script_name()
+        if "backup_lib_file_name" not in self:
+            self.backup_lib_file_name = script_defaults["backup_lib_file_name"] = (
+                self.backup_lib_name + lib_suffixes[SKIDL]
+            )
         self.query_backup_lib = self.get("query_backup_lib", True)
         self.backup_lib = self.get("backup_lib", None)
 
@@ -249,3 +261,16 @@ class SkidlConfig(Config):
         """
         dir = dir or self.skidl_storage_dir
         super().store(dir)
+
+    def _storable(self):
+        """
+        Return a dictionary of the settings that should be stored.
+
+        Backup library names that were derived from the name of the running script are
+        omitted. Otherwise, every other script would use this script's backup library.
+        """
+        return {
+            k: v
+            for k, v in self.items()
+            if k not in self._script_defaults or v != self._script_defaults[k]
+        }

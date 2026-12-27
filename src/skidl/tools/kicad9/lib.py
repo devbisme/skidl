@@ -13,6 +13,7 @@ from simp_sexp import Sexp
 from skidl import Alias
 from skidl.logger import active_logger
 from skidl.tools.kicad_lib_paths import default_kicad_lib_paths
+from skidl.tools.kicad_symbol_props import set_symbol_props
 from skidl.part import LIBRARY
 from skidl.pin import pin_types
 from skidl.geometry import mils_per_mm, BBox
@@ -450,19 +451,11 @@ def parse_lib_part(part, partial_parse):
     part.pin_names = parse_pin_names(part_defn, getattr(part, "pin_names", None))
     part.ref_prefix = props["reference"][2]
     part.value = props["value"][2]
-    part.fplist.append(props["footprint"][2])
     part.datasheet = props["datasheet"][2]
     part.draw_cmds[1].extend([props["reference"], props["value"]])
 
-    # Construct the rest of the part attribute space, avoid part attributes that are already defined.
-    already_defined = vars(part).keys()
-    part_dict = {
-        k.replace(" ", "_").replace("/", "_"): v[2]
-        for k, v in props.items()
-        if k not in already_defined
-    }
-    for k, v in part_dict.items():
-        setattr(part, k, v)
+    # Construct the footprint list and the rest of the part attribute space.
+    set_symbol_props(part, props)
 
     # Part definition has been parsed, so clear it out to prevent parsing it again.
     part.part_defn = None
