@@ -7,12 +7,15 @@ import inspect
 import itertools
 import os
 import os.path
+import re
 import sys
+from pathlib import Path
 
 import pytest
 
 from skidl import (
     ERC,
+    KICAD10,
     POWER,
     TEMPLATE,
     Bus,
@@ -26,8 +29,11 @@ from skidl import (
     generate_pcb,
     generate_svg,
     generate_xml,
+    lib_search_paths,
     subcircuit,
 )
+from skidl.logger import rt_logger
+from skidl.part import default_empty_footprint_handler
 
 
 @subcircuit
@@ -243,3 +249,53 @@ def test_stringio():
     output = io.StringIO()
     generate_netlist(file=output)
     print(output.getvalue())
+
+
+@pytest.mark.skipif(
+    os.getenv("SKIDL_TOOL", "KICAD10") != "KICAD10",
+    reason="README AND-gate example uses KICAD10 libraries",
+)
+def test_readme_and_gate_example_has_no_footprint_errors(tmp_path):
+    """Execute the README AND-gate example and verify zero netlist errors."""
+    readme_text = (Path(__file__).resolve().parents[2] / "README.md").read_text(
+        encoding="utf-8"
+    )
+    blocks = re.findall(r"```python\s*\n(.*?)```", readme_text, re.DOTALL)
+    and_gate_blocks = [block for block in blocks if "a_and_b" in block]
+    assert len(and_gate_blocks) == 1
+
+    import skidl
+
+    orig_paths = list(lib_search_paths[KICAD10])
+    orig_pickle_dir = skidl.config.pickle_dir
+    pickle_dir = tmp_path / "pickle"
+    pickle_dir.mkdir()
+    lib_search_paths[KICAD10] = [os.path.abspath(p) for p in orig_paths]
+    skidl.config.pickle_dir = str(pickle_dir)
+    rt_logger.error.reset()
+    rt_logger.bare_error.reset()
+    try:
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(
+                skidl, "empty_footprint_handler", default_empty_footprint_handler
+            )
+            mp.chdir(tmp_path)
+            exec(and_gate_blocks[0], {})
+    finally:
+        lib_search_paths[KICAD10] = orig_paths
+        skidl.config.pickle_dir = orig_pickle_dir
+
+    assert rt_logger.error.count == 0
+    assert rt_logger.bare_error.count == 0
+    net_files = list(tmp_path.glob("*.net"))
+    assert len(net_files) == 1
+    netlist_text = net_files[0].read_text(encoding="utf-8")
+    assert '(footprint "")' not in netlist_text
+    for footprint in (
+        "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+        "Resistor_SMD:R_0805_2012Metric",
+        "TestPoint:TestPoint_Pad_D4.0mm",
+    ):
+        assert '(footprint "{}")'.format(footprint) in netlist_text
+    for ref in ("#PWR1", "#PWR2", "Q1", "Q2", "R1", "R2", "R3", "R4", "R5"):
+        assert '(ref "{}")'.format(ref) in netlist_text

@@ -72,18 +72,23 @@ For a more complex example, here's a two-input AND gate built from discrete tran
 from skidl import *
 
 # Create part templates
-q = Part("Transistor_BJT", "Q_PNP_CBE", dest=TEMPLATE)
-r = Part("Device", "R", dest=TEMPLATE)
+q = Part(
+    "Transistor_BJT",
+    "Q_PNP_CBE",
+    dest=TEMPLATE,
+    footprint="Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+)
+r = Part("Device", "R", dest=TEMPLATE, footprint="Resistor_SMD:R_0805_2012Metric")
 
 # Create nets
 gnd, vcc = Net("GND"), Net("VCC")
 a, b, a_and_b = Net("A"), Net("B"), Net("A_AND_B")
 
 # Instantiate parts
-gndt = Part("power", "GND")             # Ground terminal
-vcct = Part("power", "VCC")             # Power terminal
-q1, q2 = q(2)                           # Two transistors
-r1, r2, r3, r4, r5 = r(5, value="10K")  # Five 10K resistors
+gndt = Part("power", "GND", footprint="TestPoint:TestPoint_Pad_D4.0mm")  # Ground terminal
+vcct = Part("power", "VCC", footprint="TestPoint:TestPoint_Pad_D4.0mm")  # Power terminal
+q1, q2 = q(2)                                                            # Two transistors
+r1, r2, r3, r4, r5 = r(5, value="10K")                                   # Five 10K resistors
 
 # Make connections - notice the readable topology
 a & r1 & q1["B C"] & r4 & q2["B C"] & a_and_b & r5 & gnd
@@ -94,6 +99,8 @@ gnd += gndt
 
 generate_netlist(tool=KICAD10)
 ```
+
+KiCad netlist generation logs a `No footprint` error for any part whose symbol lacks a default footprint unless you pass `footprint=` or override `skidl.empty_footprint_handler`. The `footprint_search_paths` dictionary configures footprint searches only, so adding directories to it leaves empty footprints unchanged.
 
 ## Advanced Features
 
