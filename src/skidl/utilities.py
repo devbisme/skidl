@@ -860,8 +860,10 @@ def expand_indices(slice_min, slice_max, match_regex, *indices):
     def expand_slice(slc):
         """Expand slice notation."""
 
-        # Get bounds for slice.
-        start, stop, step = slc.indices(slice_max)
+        # Get bounds for slice. The order of the bounds sets the direction, not
+        # the sign of the step.
+        start, stop, step = slc.indices(slice_max + 1)
+        step = abs(step)
         start = min(max(start, slice_min), slice_max)
         stop = min(max(stop, slice_min), slice_max)
 
@@ -872,8 +874,8 @@ def expand_indices(slice_min, slice_max, match_regex, *indices):
                     IndexError,
                     f"Index current_level of range ({slc.start} > {slice_max})!",
                 )
-            # Count down from start to stop.
-            stop = stop - step
+            # Count down from start to stop, but not past it.
+            stop -= 1
             step = -step
 
         # Do this if it's a normal (i.e., upward) slice (e.g., [0:7]).
@@ -883,8 +885,8 @@ def expand_indices(slice_min, slice_max, match_regex, *indices):
                     IndexError,
                     f"Index current_level of range ({slc.stop} > {slice_max})!",
                 )
-            # Count up from start to stop
-            stop += step
+            # Count up from start to stop, but not past it.
+            stop += 1
 
         # Create the sequence of indices.
         return list(range(start, stop, step))
