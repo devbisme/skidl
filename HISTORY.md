@@ -6,6 +6,7 @@
 - Fixed part searches with parentheses: terms after a parenthesized group, or a second group, were combined with OR instead of AND, so `(low-noise|dip-8) opamp` also matched parts that are not opamps.
 - KiCad 6-10 symbols that extend another symbol now keep their own footprint, footprint filters and other properties instead of getting those of the parent symbol.
 - Fixed SPICE netlists silently joining different nets whose names become the same SPICE node name, such as `+5V` and `-5V` (both `_5V`), or `OUT` and `out` (SPICE ignores case). Colliding names now get a numeric suffix; use `node(net)` to get a net's actual node name (#341).
+- Fixed SPICE subcircuit parts instantiated from a template converted with `convert_for_spice()` being netlisted with the pins of the template instead of their own, which left their connected pins on unconnected placeholder nodes.
 - Placeholder nodes for unconnected SPICE subcircuit pins can no longer collide with a net or with each other.
 - SPICE simulation now requires Python 3.12 or later, because the InSpice releases that install on earlier versions don't work there. The rest of SKiDL still runs on earlier versions, where importing `skidl.pyspice` raises an `ImportError` that explains this.
 - Fixed `search_footprints()` and `search_footprints_iter()` raising a `TypeError` instead of searching the directories in `footprint_search_paths`.
