@@ -9,6 +9,7 @@ Classes:
     PinMixin: Adds pin management functionality to parts and other objects.
 """
 
+import re
 import sys
 from .logger import active_logger
 from .skidlbaseobj import SkidlBaseObject
@@ -17,6 +18,7 @@ from .utilities import (
     filter_list,
     flatten,
     from_iadd,
+    fullmatch,
     list_or_scalar,
     rmv_iadd,
     Rgx,
@@ -576,10 +578,42 @@ class PinMixin:
                 # OK, assume it's not a pin number but a pin name or alias.
                 # Look for an exact match.
 
+                # Check pin aliases, then names, for a match in the same letter case.
+                # The checks after this ignore case, so they would mix up a pin named
+                # "P4" with pin number 4 because of the automatic alias "p4".
+                if not isinstance(p_id, Rgx):
+                    id_str = str(p_id)
+                    case_pins = filter_list(self.pins, do_str_match=True, **criteria)
+                    tmp_pins = [
+                        p
+                        for p in case_pins
+                        if id_str in p.aliases
+                        # Skip the automatic alias if only names are being searched.
+                        and not (only_search_names and id_str == f"p{p.num}")
+                    ] or [p for p in case_pins if id_str == p.name]
+                    if tmp_pins:
+                        pins.extend(tmp_pins)
+                        continue
+
                 # Check pin aliases for an exact match.
                 tmp_pins = filter_list(
                     self.pins, aliases=p_id, do_str_match=True, **criteria
                 )
+                if isinstance(p_id, Rgx):
+                    # Regexes ignore case, so drop any pin that only matched because
+                    # of its automatic alias in the wrong case (unless they all did).
+                    tmp_pins = [
+                        p
+                        for p in tmp_pins
+                        if any(
+                            fullmatch(
+                                p_id,
+                                str(alias),
+                                flags=0 if alias == f"p{p.num}" else re.IGNORECASE,
+                            )
+                            for alias in p.aliases
+                        )
+                    ] or tmp_pins
                 if tmp_pins:
                     pins.extend(tmp_pins)
                     continue

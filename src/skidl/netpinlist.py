@@ -192,7 +192,11 @@ class NetPinList(list):
             if isinstance(key, int):
                 return list_or_scalar(NetPinList(filter_list(expanded, num=key)))
             else:
-                return list_or_scalar(NetPinList(filter_list(expanded, aliases=key)))
+                matches = filter_list(expanded, aliases=key)
+                # Case is ignored above, so prefer aliases in the same letter case. That
+                # keeps a pin named "P4" apart from pin number 4 (automatic alias "p4").
+                same_case = [m for m in matches if m.aliases == key]
+                return list_or_scalar(NetPinList(same_case or matches))
 
     def __getattr__(self, alias):
         """
