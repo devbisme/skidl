@@ -411,7 +411,8 @@ class Bus(SkidlBaseObject):
             Bus or list[Bus]: A single Bus copy or list of copies.
 
         Raises:
-            ValueError: If num_copies is not a non-negative integer.
+            ValueError: If num_copies is not a non-negative integer, or if a
+                net of the bus already has pins attached to it.
 
         Examples:
             >>> b = Bus('A', 8)
@@ -450,7 +451,11 @@ class Bus(SkidlBaseObject):
 
         # Skip some Bus attributes that would cause an infinite recursion exception
         # or bus naming clashes.
-        skip_attrs = ("circuit", "_name", "_aliases")
+        skip_attrs = ("circuit", "_name", "_aliases", "nets")
+
+        # Nets named after their position in this bus are renamed after the copy.
+        sep = "_" if self.name[-1].isdigit() else ""
+        implicit_names = [self.name + sep + str(i) for i in range(len(self))]
 
         copies = []
         for i in range(num_copies):
@@ -471,6 +476,14 @@ class Bus(SkidlBaseObject):
             # Attach additional attributes to the bus.
             for k, v in list(attribs.items()):
                 setattr(cpy, k, v)
+
+            # The copy needs nets of its own, or connecting to one bus would
+            # also connect to the other. Net.copy() refuses nets with pins.
+            nets = []
+            for net, implicit_name in zip(self.nets, implicit_names):
+                net_name = None if net.name == implicit_name else net.name
+                nets.append(net.copy(circuit=circuit, name=net_name))
+            cpy.insert(0, nets)
 
             copies.append(cpy)
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed `Bus` copies (`bus()`, `bus.copy()`, `2 * bus`) sharing their nets with the original, which connected the buses to each other. Copies now have their own nets, and copying a bus whose nets already have pins raises a `ValueError`, as copying such a net does.
 - Fixed SPICE netlists silently joining different nets whose names become the same SPICE node name, such as `+5V` and `-5V` (both `_5V`), or `OUT` and `out` (SPICE ignores case). Colliding names now get a numeric suffix; use `node(net)` to get a net's actual node name (#341).
 - Placeholder nodes for unconnected SPICE subcircuit pins can no longer collide with a net or with each other.
 - SPICE simulation now requires Python 3.12 or later, because the InSpice releases that install on earlier versions don't work there. The rest of SKiDL still runs on earlier versions, where importing `skidl.pyspice` raises an `ImportError` that explains this.

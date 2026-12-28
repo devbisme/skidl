@@ -4,7 +4,7 @@
 
 import pytest
 
-from skidl import Bus, Net, Pin, NetClass, Part, SubCircuit
+from skidl import POWER, Bus, Net, Pin, NetClass, Part, SubCircuit
 
 
 def test_bus_1():
@@ -206,6 +206,32 @@ def test_bus_copy_1():
     bus2 = bus1()
     # Check if the bus length is correct after copying.
     assert len(bus1) == len(bus2)
+
+
+def test_bus_copy_has_its_own_nets():
+    bus1 = Bus("A", 4)
+    bus2, bus3 = 2 * bus1
+    for bus in (bus2, bus3):
+        assert [n.name for n in bus] == [f"{bus.name}_{i}" for i in range(4)]
+    nets = bus1.nets + bus2.nets + bus3.nets
+    assert len(set(map(id, nets))) == 12
+
+
+def test_bus_copy_keeps_net_names_and_attributes():
+    bus1 = Bus("B", Net("clk"), 1)
+    bus1[0].drive = POWER
+    bus2 = bus1.copy()
+    assert bus2[0] is not bus1[0]
+    assert bus2[0].name.startswith("clk")
+    assert bus2[0].drive == POWER
+
+
+def test_bus_copy_with_connected_pins():
+    bus1 = Bus("C", 2)
+    pin = Pin(num=1)
+    bus1[0] += pin
+    with pytest.raises(ValueError):
+        bus1.copy()
 
 
 def test_bus_get_pull_1():
