@@ -402,8 +402,8 @@ _74xx = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='9',name='S2',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
         Part(**{ 'name':'74HC4060', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'74HC4060'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'binary counter oscillator', 'description':'', 'datasheet':'https://www.st.com/resource/en/datasheet/m74hc4060.pdf', 'search_text':'/usr/share/kicad/symbols/74xx.kicad_sym\n74HC4060\n\nbinary counter oscillator', 'pins':[
             Pin(num='1',name='Q12',func=pin_types.OUTPUT,unit=1),
-            Pin(num='10',name='Î¦0',func=pin_types.INPUT,unit=1),
-            Pin(num='11',name='~{Î¦1}',func=pin_types.INPUT,unit=1),
+            Pin(num='10',name='Φ0',func=pin_types.INPUT,unit=1),
+            Pin(num='11',name='~{Φ1}',func=pin_types.INPUT,unit=1),
             Pin(num='12',name='CLR',func=pin_types.INPUT,unit=1),
             Pin(num='13',name='Q9',func=pin_types.OUTPUT,unit=1),
             Pin(num='14',name='Q8',func=pin_types.OUTPUT,unit=1),
@@ -416,7 +416,7 @@ _74xx = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='6',name='Q7',func=pin_types.OUTPUT,unit=1),
             Pin(num='7',name='Q4',func=pin_types.OUTPUT,unit=1),
             Pin(num='8',name='VSS',func=pin_types.PWRIN,unit=1),
-            Pin(num='9',name='~{Î¦0}',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
+            Pin(num='9',name='~{Φ0}',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
         Part(**{ 'name':'74HC590', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'74HC590'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'HCMOS Counter 3State', 'description':'', 'datasheet':'https://assets.nexperia.com/documents/data-sheet/74HC590.pdf', 'search_text':'/usr/share/kicad/symbols/74xx.kicad_sym\n74HC590\n\nHCMOS Counter 3State', 'pins':[
             Pin(num='1',name='Q1',func=pin_types.TRISTATE,unit=1),
             Pin(num='10',name='~{MRC}',func=pin_types.INPUT,unit=1),

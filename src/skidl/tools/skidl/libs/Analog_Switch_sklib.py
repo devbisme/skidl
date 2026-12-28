@@ -984,7 +984,7 @@ Analog_Switch = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='26',name='V_{CC}',func=pin_types.PWRIN,unit=1),
             Pin(num='27',name='DIN/SDA',func=pin_types.BIDIR,unit=1),
             Pin(num='28',name='DOUT/AD1',func=pin_types.BIDIR,unit=1),
-            Pin(num='1',name='SPI/~{IÂ²C}',func=pin_types.INPUT,unit=1),
+            Pin(num='1',name='SPI/~{I²C}',func=pin_types.INPUT,unit=1),
             Pin(num='11',name='GND',func=pin_types.PWRIN,unit=1),
             Pin(num='14',name='B8',func=pin_types.BIDIR,unit=1),
             Pin(num='15',name='B7',func=pin_types.BIDIR,unit=1),

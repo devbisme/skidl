@@ -54,7 +54,7 @@ Reference_Current = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='3',name='GND',func=pin_types.PWRIN,unit=1),
             Pin(num='4',name='~',func=pin_types.PASSIVE,unit=1),
             Pin(num='5',name='~',func=pin_types.PWRIN,unit=1)], 'unit_defs':[] }),
-        Part(**{ 'name':'REF200AU', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'REF200AU'}), 'ref_prefix':'U', 'fplist':['Package_SO:SOIC-8_3.9x4.9mm_P1.27mm'], 'footprint':'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'keywords':'Current Source/Sink 100Î¼A', 'description':'', 'datasheet':'www.ti.com/lit/ds/symlink/ref200.pdf', 'search_text':'/usr/share/kicad/symbols/Reference_Current.kicad_sym\nREF200AU\n\nCurrent Source/Sink 100Î¼A', 'pins':[
+        Part(**{ 'name':'REF200AU', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'REF200AU'}), 'ref_prefix':'U', 'fplist':['Package_SO:SOIC-8_3.9x4.9mm_P1.27mm'], 'footprint':'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'keywords':'Current Source/Sink 100μA', 'description':'', 'datasheet':'www.ti.com/lit/ds/symlink/ref200.pdf', 'search_text':'/usr/share/kicad/symbols/Reference_Current.kicad_sym\nREF200AU\n\nCurrent Source/Sink 100μA', 'pins':[
             Pin(num='6',name='S',func=pin_types.PASSIVE),
             Pin(num='1',name='~',func=pin_types.PASSIVE,unit=1),
             Pin(num='8',name='~',func=pin_types.PASSIVE,unit=1),

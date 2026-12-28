@@ -4,6 +4,8 @@
 
 import os
 import pickle
+import re
+from pathlib import Path
 
 import pytest
 
@@ -196,3 +198,13 @@ def test_footprints_are_read_as_utf8(tmp_path):
     finally:
         skidl.footprint_search_paths[tool] = original
         part_query.footprint_cache.reset()
+
+
+def test_bundled_libraries_are_not_garbled():
+    """The SKiDL versions of the KiCad libraries were made from text misread as Latin-1."""
+    # UTF-8 bytes that were read as Latin-1. Those after the first may be escaped.
+    garbled = re.compile(r"[\u00c2-\u00f4](?:[\u0080-\u00bf]|\\x[89ab][0-9a-f])")
+    lib_files = list((Path(skidl.__file__).parent / "tools/skidl/libs").glob("*.py"))
+    assert lib_files
+    bad = [f.name for f in lib_files if garbled.search(f.read_text(encoding="utf-8"))]
+    assert not bad

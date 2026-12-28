@@ -468,7 +468,7 @@ Converter_DCDC = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='2',name='SS',func=pin_types.PASSIVE,unit=1),
             Pin(num='3',name='COMP',func=pin_types.PASSIVE,unit=1),
             Pin(num='4',name='FB',func=pin_types.INPUT,unit=1),
-            Pin(num='5',name='ISNSâ\x80\x93',func=pin_types.INPUT,unit=1),
+            Pin(num='5',name='ISNS–',func=pin_types.INPUT,unit=1),
             Pin(num='6',name='ISNS+',func=pin_types.INPUT,unit=1),
             Pin(num='7',name='VIN',func=pin_types.PWRIN,unit=1),
             Pin(num='8',name='LDRV',func=pin_types.OUTPUT,unit=1),

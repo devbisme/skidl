@@ -454,8 +454,8 @@ _4xxx = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='9',name='a',func=pin_types.OUTPUT,unit=1)], 'unit_defs':[] }),
         Part(**{ 'name':'4060', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'4060'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'binary counter oscillator', 'description':'', 'datasheet':'https://www.st.com/resource/en/datasheet/m74hc4060.pdf', 'search_text':'/usr/share/kicad/symbols/4xxx.kicad_sym\n4060\n\nbinary counter oscillator', 'pins':[
             Pin(num='1',name='Q12',func=pin_types.OUTPUT,unit=1),
-            Pin(num='10',name='Î¦0',func=pin_types.INPUT,unit=1),
-            Pin(num='11',name='~{Î¦1}',func=pin_types.INPUT,unit=1),
+            Pin(num='10',name='Φ0',func=pin_types.INPUT,unit=1),
+            Pin(num='11',name='~{Φ1}',func=pin_types.INPUT,unit=1),
             Pin(num='12',name='CLR',func=pin_types.INPUT,unit=1),
             Pin(num='13',name='Q9',func=pin_types.OUTPUT,unit=1),
             Pin(num='14',name='Q8',func=pin_types.OUTPUT,unit=1),
@@ -468,7 +468,7 @@ _4xxx = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='6',name='Q7',func=pin_types.OUTPUT,unit=1),
             Pin(num='7',name='Q4',func=pin_types.OUTPUT,unit=1),
             Pin(num='8',name='VSS',func=pin_types.PWRIN,unit=1),
-            Pin(num='9',name='~{Î¦0}',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
+            Pin(num='9',name='~{Φ0}',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
         Part(**{ 'name':'4069', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'4069'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'CMOS NOT', 'description':'', 'datasheet':'http://www.intersil.com/content/dam/Intersil/documents/cd40/cd4069ubms.pdf', 'search_text':'/usr/share/kicad/symbols/4xxx.kicad_sym\n4069\n\nCMOS NOT', 'pins':[
             Pin(num='1',name='~',func=pin_types.INPUT,unit=1),
             Pin(num='2',name='~',func=pin_types.OUTPUT,unit=1),

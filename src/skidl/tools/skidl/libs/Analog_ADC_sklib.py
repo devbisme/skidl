@@ -2032,7 +2032,7 @@ Analog_ADC = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='7',name='SDA',func=pin_types.BIDIR,unit=1),
             Pin(num='8',name='SCL',func=pin_types.INPUT,unit=1),
             Pin(num='9',name='A0',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
-        Part(**{ 'name':'MCP3424x-xSL', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'MCP3424x-xSL'}), 'ref_prefix':'U', 'fplist':['Package_SO:SOIC-14_3.9x8.7mm_P1.27mm'], 'footprint':'Package_SO:SOIC-14_3.9x8.7mm_P1.27mm', 'keywords':'18-Bit ADC I2C IIC IÂ²C Delta-Sigma-ADC Reference 4ch quadruple', 'description':'', 'datasheet':'http://ww1.microchip.com/downloads/en/DeviceDoc/22088c.pdf', 'search_text':'/usr/share/kicad/symbols/Analog_ADC.kicad_sym\nMCP3424x-xSL\n\n18-Bit ADC I2C IIC IÂ²C Delta-Sigma-ADC Reference 4ch quadruple', 'pins':[
+        Part(**{ 'name':'MCP3424x-xSL', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'MCP3424x-xSL'}), 'ref_prefix':'U', 'fplist':['Package_SO:SOIC-14_3.9x8.7mm_P1.27mm'], 'footprint':'Package_SO:SOIC-14_3.9x8.7mm_P1.27mm', 'keywords':'18-Bit ADC I2C IIC I²C Delta-Sigma-ADC Reference 4ch quadruple', 'description':'', 'datasheet':'http://ww1.microchip.com/downloads/en/DeviceDoc/22088c.pdf', 'search_text':'/usr/share/kicad/symbols/Analog_ADC.kicad_sym\nMCP3424x-xSL\n\n18-Bit ADC I2C IIC I²C Delta-Sigma-ADC Reference 4ch quadruple', 'pins':[
             Pin(num='1',name='CH1+',func=pin_types.INPUT,unit=1),
             Pin(num='10',name='A1',func=pin_types.INPUT,unit=1),
             Pin(num='11',name='CH3+',func=pin_types.INPUT,unit=1),

@@ -695,7 +695,7 @@ Interface_UART = SchLib(tool=SKIDL).add_parts(*[
             Pin(num='6',name='CANL',func=pin_types.BIDIR,unit=1),
             Pin(num='7',name='CANH',func=pin_types.BIDIR,unit=1),
             Pin(num='8',name='RS',func=pin_types.INPUT,unit=1)], 'unit_defs':[] }),
-        Part(**{ 'name':'MAX3218', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'MAX3218'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'1Î¼A Supply Current', 'description':'', 'datasheet':'https://datasheets.maximintegrated.com/en/ds/MAX3218.pdf', 'search_text':'/usr/share/kicad/symbols/Interface_UART.kicad_sym\nMAX3218\n\n1Î¼A Supply Current', 'pins':[
+        Part(**{ 'name':'MAX3218', 'dest':TEMPLATE, 'tool':SKIDL, 'aliases':Alias({'MAX3218'}), 'ref_prefix':'U', 'fplist':[''], 'footprint':'', 'keywords':'1μA Supply Current', 'description':'', 'datasheet':'https://datasheets.maximintegrated.com/en/ds/MAX3218.pdf', 'search_text':'/usr/share/kicad/symbols/Interface_UART.kicad_sym\nMAX3218\n\n1μA Supply Current', 'pins':[
             Pin(num='1',name='LX',func=pin_types.PASSIVE,unit=1),
             Pin(num='10',name='R2OUT',func=pin_types.OUTPUT,unit=1),
             Pin(num='11',name='R2IN',func=pin_types.INPUT,unit=1),
