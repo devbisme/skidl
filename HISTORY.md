@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed incorrect bus slicing #348.
 - Fixed `Bus` copies (`bus()`, `bus.copy()`, `2 * bus`) sharing their nets with the original, which connected the buses to each other. Copies now have their own nets, and copying a bus whose nets already have pins raises a `ValueError`, as copying such a net does.
 - Fixed part searches with parentheses: terms after a parenthesized group, or a second group, were combined with OR instead of AND, so `(low-noise|dip-8) opamp` also matched parts that are not opamps.
 - KiCad 6-10 symbols that extend another symbol now keep their own footprint, footprint filters and other properties instead of getting those of the parent symbol.
