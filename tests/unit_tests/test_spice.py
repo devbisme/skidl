@@ -222,6 +222,37 @@ def test_subcircuit_unconnected_pin(tmp_path):
     assert line == [f"{tri.ref} a NC_{tri.ref}_2 c tri"]
 
 
+@pytest.mark.spice
+@pytest.mark.parametrize("unconnected", [False, True])
+def test_subcircuit_converted_template_pins(tmp_path, unconnected):
+    reset()
+    set_default_tool(SPICE)
+
+    lib_file = tmp_path / "tri.lib"
+    lib_file.write_text(
+        "* tri\n.subckt tri p1 p2 p3\nR1 p1 p2 1k\nR2 p2 p3 1k\n.ends\n"
+    )
+    lib = SchLib(str(lib_file), tool=SPICE)
+    model = Part(lib, "tri", dest=TEMPLATE)
+    template = Part(lib, "tri", dest=TEMPLATE)
+    # The physical pin order differs from the SPICE model's port order.
+    template.convert_for_spice(model, {1: 3, 2: 2, 3: 1})
+
+    expected = []
+    for i in (1, 2):
+        tri = template(ref=f"X{i}")
+        tri[1] += Net(f"a{i}")
+        tri[3] += Net(f"c{i}")
+        if not unconnected:
+            tri[2] += Net(f"b{i}")
+        middle = f"NC_{tri.ref}_2" if unconnected else f"b{i}"
+        expected.append(f"{tri.ref} c{i} {middle} a{i} tri")
+
+    # Use the actual instance's nets in converted port order, including any gap.
+    lines = [l for l in str(generate_netlist()).splitlines() if l.startswith("X")]
+    assert lines == expected
+
+
 def test_unconnected_pin_node_names_are_unique(tmp_path):
     reset()
     set_default_tool(SPICE)
