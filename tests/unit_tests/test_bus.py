@@ -330,3 +330,22 @@ def test_bus_netclass_5():
         netclasses = outer_bus.netclasses.by_priority()
         assert netclasses == ["class0", "class1"]
     assert set(default_circuit.netclasses) == {"class0", "class1", "class2", "class3"}
+
+
+@pytest.mark.parametrize(
+    "slc, bits",
+    [
+        (slice(0, 5, 2), [0, 2, 4]),
+        (slice(0, 7, 2), [0, 2, 4, 6]),
+        (slice(None, None, 2), [0, 2, 4, 6]),
+        (slice(7, 0, 2), [7, 5, 3, 1]),
+        (slice(7, 0, -2), [7, 5, 3, 1]),
+        (slice(None, None, -1), [7, 6, 5, 4, 3, 2, 1, 0]),
+        (slice(-1, 0), [7, 6, 5, 4, 3, 2, 1, 0]),
+        (slice(-3, None), [5, 6, 7]),
+    ],
+)
+def test_bus_slice_steps_and_negative_bounds(slc, bits):
+    """Test that slices stay within their bounds and count back from the last bit."""
+    bus = Bus("B", 8)
+    assert [net.name for net in bus[slc]] == [f"B{i}" for i in bits]
