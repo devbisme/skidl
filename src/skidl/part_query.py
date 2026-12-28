@@ -23,6 +23,7 @@ from .logger import active_logger
 from .utilities import (
     export_to_all,
     fullmatch,
+    open_text,
     rmv_quotes,
     to_list,
     expand_path,
@@ -423,6 +424,16 @@ class PartSearchDB:
                 active_logger.bare_warning(
                     f"Could not create unique index on parts(part_name, lib_file): {e}"
                 )
+
+            # If the parts were stored by a version of SKiDL that read libraries
+            # differently, then remove them and mark every library as out-of-date.
+            from .schlib import LIB_READER_VERSION
+
+            version = self._cur.execute("PRAGMA user_version").fetchone()[0]
+            if version < LIB_READER_VERSION:
+                self._cur.execute("DELETE FROM parts")
+                self._cur.execute("UPDATE libraries SET mtime = -1")
+                self._cur.execute(f"PRAGMA user_version = {LIB_READER_VERSION}")
 
             self._conn.commit()
 
@@ -861,7 +872,7 @@ class FootprintCache(dict):
         tbl_file = path if os.path.isfile(path) else os.path.join(path, "fp-lib-table")
         try:
             # Look for fp-lib-table file and read its entries into a table of footprint module libs.
-            with open(tbl_file) as fp:
+            with open_text(tbl_file) as fp:
                 tbl = fp.read()
         except FileNotFoundError:
             # fp-lib-table file was not found, so create a table containing the path directory
@@ -1013,17 +1024,9 @@ def search_footprints_iter(terms, tool=None):
             # it's contents in the cache.
             if not footprint_cache.valid:
                 file = os.path.join(path, module_name + ".kicad_mod")
-                with open(file, "r") as fp:
-                    try:
-                        # Remove any linefeeds that would interfere with fullmatch() later on.
-                        modules[module_name] = [l.rstrip() for l in fp.readlines()]
-                    except UnicodeDecodeError:
-                        try:
-                            modules[module_name] = [
-                                l.decode("utf-8").rstrip() for l in fp.readlines()
-                            ]
-                        except AttributeError:
-                            modules[module_name] = ""
+                with open_text(file) as fp:
+                    # Remove any linefeeds that would interfere with fullmatch() later on.
+                    modules[module_name] = [l.rstrip() for l in fp.readlines()]
 
             # Get the contents of the footprint file from the cache.
             module_text = tuple(modules[module_name])

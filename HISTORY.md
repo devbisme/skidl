@@ -9,6 +9,7 @@
 - Footprint searches now include libraries from nested tables (`(type "Table")` entries in `fp-lib-table`), which is how KiCad 10 refers to its stock libraries.
 - Parts derived from another KiCad symbol (using `extends`) now get their own footprint, footprint filters and custom properties instead of their parent's. Properties that are missing or empty are still inherited.
 - `config.store()` no longer stores `backup_lib_name` and `backup_lib_file_name` when they're just the defaults derived from the running script, which made every other script use that script's backup library. Delete these entries from an existing `.skidlcfg` file if you didn't set them yourself.
+- KiCad libraries, footprints and netlists are now read as UTF-8 instead of Latin-1, so names and descriptions with characters such as `Ω`, `µ` or `π` are no longer garbled. Any bytes that aren't valid UTF-8 are still read as Latin-1. The first use of each library, and the first part search, will be slower as cached libraries and the part search database are updated.
 
 ## 3.1.0 (2026-12-20)
 

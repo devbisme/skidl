@@ -9,6 +9,7 @@ This module provides various helper functions and classes that support the main 
 including string manipulation, list operations, file handling, and other utility operations.
 """
 
+import codecs
 import collections
 import hashlib
 import json
@@ -1135,6 +1136,51 @@ def expand_path(path):
     return abspath(normpath(expandvars(expanduser(path))))
 
 
+def _latin_1_fallback(error):
+    """Decode the bytes that aren't valid UTF-8 as Latin-1."""
+    if not isinstance(error, UnicodeDecodeError):
+        raise error
+    return error.object[error.start : error.end].decode("latin_1"), error.end
+
+
+codecs.register_error("skidl_latin_1_fallback", _latin_1_fallback)
+
+# KiCad files are UTF-8, but some files from other sources (e.g., SPICE models with
+# a degree or micro sign) are Latin-1. (utf-8-sig also skips any byte order mark.)
+_TEXT_ENCODING = {"encoding": "utf-8-sig", "errors": "skidl_latin_1_fallback"}
+
+
+@export_to_all
+def open_text(path):
+    """
+    Open a UTF-8 text file for reading. Any invalid bytes are read as Latin-1.
+
+    Args:
+        path (str): Path to the file.
+
+    Returns:
+        file: The opened file object.
+    """
+    return open(path, **_TEXT_ENCODING)
+
+
+@export_to_all
+def to_text(contents):
+    """
+    Return the contents of a file as a string.
+
+    Args:
+        contents (str or bytes): Contents of a file. Bytes (e.g., from a URL) are decoded
+            as UTF-8 with any invalid bytes decoded as Latin-1.
+
+    Returns:
+        str: The decoded contents, or the original contents if it was already a string.
+    """
+    if isinstance(contents, bytes):
+        return contents.decode(**_TEXT_ENCODING)
+    return contents
+
+
 @export_to_all
 def is_url(s):
     """
@@ -1238,9 +1284,7 @@ def find_and_open_file(
                     if not exclude_binary or not is_binary_file(abs_filename):
                         try:
                             # Return the first file that matches the criteria.
-                            return open(abs_filename, encoding="latin_1"), expand_path(
-                                abs_filename
-                            )
+                            return open_text(abs_filename), expand_path(abs_filename)
                         except (IOError, FileNotFoundError, TypeError):
                             # File failed, so keep searching.
                             pass
@@ -1288,13 +1332,8 @@ def find_and_read_file(
         filename, paths, ext, allow_failure, exclude_binary, descend
     )
     if fp:
-        contents = fp.read()
+        contents = to_text(fp.read())
         fp.close()
-        try:
-            contents = contents.decode("latin_1")
-        except AttributeError:
-            # File contents were already decoded.
-            pass
         return contents, fn
     return None, None
 

@@ -25,6 +25,8 @@ from skidl.utilities import (
     num_to_chars,
     to_list,
     add_unique_attr,
+    to_text,
+    open_text,
 )
 
 __all__ = ["lib_suffix"]
@@ -178,7 +180,7 @@ def _find_symdir(filename, lib_search_paths_):
 
 def _read_text(path):
     """Read a library file as text."""
-    with open(path, encoding="latin_1") as f:
+    with open_text(path) as f:
         return f.read()
 
 
@@ -208,13 +210,8 @@ def _open_lib_file(filename, lib_search_paths_):
             f"Unable to open KiCad Schematic Library File {filename}"
         )
 
-    lib_txt = f.read()
+    lib_txt = to_text(f.read())
     f.close()
-    try:
-        lib_txt = lib_txt.decode("latin_1")
-    except AttributeError:
-        # File contents were already decoded.
-        pass
     return lib_txt, filename
 
 

@@ -17,7 +17,7 @@ from collections import defaultdict
 from simp_sexp import Sexp
 from typing import List, Set
 from .logger import active_logger  # Import the active_logger
-from .utilities import add_unique_suffix
+from .utilities import add_unique_suffix, open_text
 
 
 class Sheet:
@@ -230,7 +230,8 @@ class HierarchicalConverter:
             text = src.read()
         except Exception:
             try:
-                text = open(src, "r", encoding="latin_1").read()
+                with open_text(src) as fp:
+                    text = fp.read()
             except Exception:
                 text = src
         self.netlist = NetlistSexp(Sexp(text))

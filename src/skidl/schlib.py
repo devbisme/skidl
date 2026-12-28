@@ -9,6 +9,8 @@ This module provides classes and functions for loading, managing, and
 accessing schematic component libraries from different ECAD tools.
 """
 
+import os
+import pickle
 import re
 
 from .alias import Alias
@@ -25,7 +27,37 @@ from .utilities import (
     get_abs_filename,
     get_mtime,
     norecurse,
+    open_text,
 )
+
+# Increment this when libraries are read differently, so pickled libraries and part search
+# databases created by earlier versions of SKiDL are updated.
+#   1: Libraries are read as UTF-8 instead of Latin-1.
+LIB_READER_VERSION = 1
+
+
+def _load_pickled_lib(pickle_file, lib_file):
+    """
+    Return the attributes of a pickled library.
+
+    Args:
+        pickle_file (str): Path to the pickled library.
+        lib_file (str): Path to the original library file.
+
+    Returns:
+        dict: Attributes of the SchLib object, or None if there is no pickled library, it's
+            older than the library file, or it was created by a version of SKiDL that
+            read libraries differently.
+    """
+    if not os.path.exists(pickle_file) or os.path.getmtime(pickle_file) < get_mtime(
+        lib_file
+    ):
+        return None
+    with open(pickle_file, "rb") as f:
+        attribs = vars(pickle.load(f))
+    if attribs.get("lib_reader_version", 0) < LIB_READER_VERSION:
+        return None
+    return attribs
 
 
 @export_to_all
@@ -80,8 +112,6 @@ class SchLib(object):
             attribs: Additional attributes to assign to the library.
         """
 
-        import os
-        import pickle
         import skidl
 
         from .tools import tool_modules, lib_suffixes
@@ -139,15 +169,11 @@ class SchLib(object):
         if lib_pickle_abs_fn in self._cache:
             self.__dict__.update(self._cache[lib_pickle_abs_fn].__dict__)
 
-        # Load this Schlib from the pickle file if it exists and it's more recent
-        # than the original part library file.
-        elif (
-            use_pickle
-            and os.path.exists(lib_pickle_abs_fn)
-            and os.path.getmtime(lib_pickle_abs_fn) >= get_mtime(abs_filename)
+        # Load this Schlib from the pickle file if it's usable.
+        elif use_pickle and (
+            pickled_lib := _load_pickled_lib(lib_pickle_abs_fn, abs_filename)
         ):
-            with open(lib_pickle_abs_fn, "rb") as f:
-                self.__dict__.update(pickle.load(f).__dict__)
+            self.__dict__.update(pickled_lib)
             # Cache a reference to the library.
             if use_cache:
                 self._cache[lib_pickle_abs_fn] = self
@@ -163,6 +189,7 @@ class SchLib(object):
             )
             self.filename = filename
             self.filepath = abs_filename
+            self.lib_reader_version = LIB_READER_VERSION
             # Cache a reference to the library.
             if use_cache:
                 self._cache[lib_pickle_abs_fn] = self
@@ -427,7 +454,8 @@ def load_backup_lib():
         try:
             # The backup library is a SKiDL lib stored as a Python module.
             glb_vars, loc_vars = None, locals()
-            exec(open(skidl.config.backup_lib_file_name).read(), glb_vars, loc_vars)
+            with open_text(skidl.config.backup_lib_file_name) as f:
+                exec(f.read(), glb_vars, loc_vars)
             # Copy the backup library in the local storage to the global storage.
             skidl.config.backup_lib = loc_vars[skidl.config.backup_lib_name]
 

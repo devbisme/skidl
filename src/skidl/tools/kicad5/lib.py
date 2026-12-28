@@ -19,6 +19,7 @@ from skidl.utilities import (
     find_and_open_file,
     num_to_chars,
     rmv_quotes,
+    to_text,
 )
 from .draw_objs import *
 
@@ -88,12 +89,7 @@ def load_sch_lib(lib, filename=None, lib_search_paths_=None, lib_section=None):
             f"Unable to open KiCad Schematic Library File {filename}"
         )
 
-    lib_txt = f.read()
-    try:
-        lib_txt = lib_txt.decode("latin_1")
-    except AttributeError:
-        # File contents were already decoded.
-        pass
+    lib_txt = to_text(f.read())
 
     part_defns = lib_txt.split("\nDEF ")
 

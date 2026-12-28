@@ -25,6 +25,7 @@ from skidl.utilities import (
     num_to_chars,
     to_list,
     add_unique_attr,
+    to_text,
 )
 
 __all__ = ["lib_suffix"]
@@ -104,12 +105,7 @@ def load_sch_lib(lib, filename=None, lib_search_paths_=None, lib_section=None):
         )
 
     # Parse the library and return a nested list of library parts.
-    lib_txt = f.read()
-    try:
-        lib_txt = lib_txt.decode("latin_1")
-    except AttributeError:
-        # File contents were already decoded.
-        pass
+    lib_txt = to_text(f.read())
 
     # Convert library text into an S-expression object.
     try:
