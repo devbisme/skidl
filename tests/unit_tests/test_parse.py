@@ -229,3 +229,71 @@ def test_netlist_to_skidl_reserved_net_names():
     assert re.search(r"^\s+R1 = Part\(", code, re.M)
     conns = re.findall(rf"^\s+{net_vars['R1']} \+= (.*)$", code, re.M)
     assert conns == ["R1['1'], R2['1']"]
+
+
+def test_netlist_to_skidl_escapes_string_fields():
+    """Netlist strings with quotes, backslashes, or newlines stay literals (#344)."""
+    import ast
+
+    lib = "Lib'1"
+    part = "Part'1"
+    value = "10k' + str(__import__('os').system('echo pwned')) + '"
+    footprint = "FP'1\\dir"
+    description = 'line1\nline2\' "quoted"'
+    ref = "R'1"
+    pin_num = "1' + str(1) + '"
+    net_name = "/NET' + str(1) + '"
+
+    def kicad_escape(text):
+        return text.replace("\\", "\\\\").replace('"', '\\"')
+
+    netlist = f"""
+(export (version "E")
+  (design (source "board.kicad_sch") (tool "Eeschema 8.0.6")
+    (sheet (number "1") (name "/") (tstamps "/")))
+  (components
+    (comp (ref "{kicad_escape(ref)}") (value "{kicad_escape(value)}")
+      (footprint "{kicad_escape(footprint)}")
+      (property (name "Description") (value "{kicad_escape(description)}"))
+      (libsource (lib "{kicad_escape(lib)}") (part "{kicad_escape(part)}"))
+      (sheetpath (names "/") (tstamps "/"))
+      (tstamps "00000000-0000-4000-8000-000000000001")))
+  (nets
+    (net (code "1") (name "{kicad_escape(net_name)}")
+      (node (ref "{kicad_escape(ref)}") (pin "{kicad_escape(pin_num)}")))))
+"""
+
+    code = netlist_to_skidl(netlist)
+    tree = ast.parse(code)
+
+    func = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
+    net_call = next(
+        n.value
+        for n in func.body
+        if isinstance(n, ast.Assign)
+        and isinstance(n.value, ast.Call)
+        and getattr(n.value.func, "id", None) == "Net"
+    )
+    assert isinstance(net_call.args[0], ast.Constant)
+    assert net_call.args[0].value == net_name
+
+    part_call = next(
+        n.value
+        for n in func.body
+        if isinstance(n, ast.Assign)
+        and isinstance(n.value, ast.Call)
+        and getattr(n.value.func, "id", None) == "Part"
+    )
+    assert [a.value for a in part_call.args] == [lib, part]
+    assert all(isinstance(a, ast.Constant) for a in part_call.args)
+    kw = {k.arg: k.value for k in part_call.keywords}
+    assert all(isinstance(v, ast.Constant) for v in kw.values())
+    assert kw["value"].value == value
+    assert kw["footprint"].value == footprint
+    assert kw["description"].value == description
+    assert kw["ref"].value == ref
+
+    aug = next(n for n in func.body if isinstance(n, ast.AugAssign))
+    assert isinstance(aug.value, ast.Subscript)
+    assert isinstance(aug.value.slice, ast.Constant)
+    assert aug.value.slice.value == pin_num
