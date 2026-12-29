@@ -2,6 +2,8 @@
 
 # The MIT License (MIT) - Copyright (c) Dave Vandenbout.
 
+from xml.etree import ElementTree
+
 import pytest
 
 from skidl import (
@@ -285,3 +287,32 @@ def test_circuit_connect_btwn_circuits_1():
     circuit2 += n1  # Add net to circuit2.
     with pytest.raises(ValueError):
         n1 += r1[1]  # Attempt to connect net from circuit2 to resistor in circuit1.
+
+
+@pytest.mark.parametrize(
+    "tool", ["kicad5", "kicad6", "kicad7", "kicad8", "kicad9", "kicad10"]
+)
+def test_xml_component_fields(tool):
+    circuit = Circuit()
+    resistor = Part(
+        tool=SKIDL,
+        circuit=circuit,
+        name="R",
+        ref_prefix="R",
+        pins=[Pin(num=1), Pin(num=2)],
+        footprint="R_0603",
+        value="10k",
+    )
+    resistor.fields["manf#"] = "RC0603FR-0710KL"
+    resistor.fields["Supplier"] = "DigiKey & Mouser"
+
+    net = Net("A&B", circuit=circuit)
+    net += resistor[1], resistor[2]
+
+    root = ElementTree.fromstring(circuit.generate_xml(tool=tool))
+    assert root.find("nets/net").get("name") == "A&B"
+    comp = root.find("components/comp")
+    assert comp.find("libsource").get("part") == "R"
+    assert comp.findtext("value") == "10k"
+    assert comp.findtext("fields/field[@name='manf#']") == "RC0603FR-0710KL"
+    assert comp.findtext("fields/field[@name='Supplier']") == "DigiKey & Mouser"
