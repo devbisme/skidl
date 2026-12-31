@@ -567,16 +567,16 @@ class HierarchicalConverter:
         """
         ref = comp.ref
         props = []
-        props.append(f"'{comp.lib}'")
-        props.append(f"'{comp.name}'")
+        props.append(repr(comp.lib))
+        props.append(repr(comp.name))
         if comp.value:
-            props.append(f"value='{comp.value}'")
+            props.append(f"value={comp.value!r}")
         if comp.footprint:
-            props.append(f"footprint='{comp.footprint}'")
+            props.append(f"footprint={comp.footprint!r}")
         desc = next((p.value for p in comp.properties if p.name == "Description"), None)
         if desc:
-            props.append(f"description='{desc}'")
-        props.append(f"ref='{ref}'")
+            props.append(f"description={desc!r}")
+        props.append(f"ref={ref!r}")
         extra_fields = {}
         if hasattr(comp, "properties"):
             for prop in comp.properties:
@@ -613,7 +613,7 @@ class HierarchicalConverter:
         for pin in net.pins:
             if any(comp.ref == pin.ref for comp in sheet.components):
                 comp_name = legalize_name(pin.ref)
-                pins.append(f"{comp_name}['{pin.num}']")
+                pins.append(f"{comp_name}[{pin.num!r}]")
         if pins:
             return f"{self.tab}{net_name} += {', '.join(pins)}\n"
         return ""
@@ -663,7 +663,7 @@ class HierarchicalConverter:
             code.append(f"{self.tab}# Local nets\n")
             for net in local_nets:
                 legal_name = self.net_identifier(net)
-                code.append(f"{self.tab}{legal_name} = Net('{net}')\n")
+                code.append(f"{self.tab}{legal_name} = Net({net!r})\n")
             code.append("\n")
 
         # Create components
