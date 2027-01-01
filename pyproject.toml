@@ -25,7 +25,7 @@ dynamic = ["readme"]
 dependencies = [
     "schematizer >= 0.3.0",
     "kinet2pcb >= 1.1.4",
-    "simp_sexp >= 0.3.3",
+    "simp_sexp >= 0.3.4",
     # InSpice releases that install on earlier Pythons fail when simulating there.
     "inspice; python_version>='3.12'",
     "ply",

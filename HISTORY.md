@@ -17,6 +17,8 @@
 - KiCad libraries, footprints and netlists are now read as UTF-8 instead of Latin-1, so names and descriptions with characters such as `Ω`, `µ` or `π` are no longer garbled. Any bytes that aren't valid UTF-8 are still read as Latin-1. The first use of each library, and the first part search, will be slower as cached libraries and the part search database are updated.
 - Repaired 93 garbled strings in 13 of the libraries bundled with SKiDL, such as `π120U30` in `Isolator` and `EcoSmart™` in `Regulator_Switching`.
 - Fixed pin lookups by name also returning a different pin whose number matches, such as `part["P4"]` returning both pin `P4` and pin number 4. Names and aliases in the same letter case are now preferred, and case is still ignored if there are none.
+- Fixed `generate_xml()` producing malformed XML for any circuit with parts. Part fields are now written as `<field>` elements, and special characters such as `&`, `<` and quotes are escaped.
+- Fixed `netlist_to_skidl` generating broken or unsafe Python when text in the netlist contained quotes or backslashes. A crafted netlist could insert code that ran with the generated script (#344).
 
 ## 3.1.0 (2026-12-20)
 
