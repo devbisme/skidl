@@ -17,6 +17,7 @@ from skidl import (
     KICAD9,
     KICAD10,
     SKIDL,
+    SPICE,
     TEMPLATE,
     Part,
     Pin,
@@ -114,6 +115,44 @@ def test_lib_creation_1():
     # Assert that the second part has two pins.
     assert lib["QQ"].name == "QQ"
     assert len(lib["QQ"].pins) == 2
+
+
+def test_lib_sections_are_cached_separately(tmp_path, monkeypatch):
+    """Test that each section of a SPICE library is loaded, cached and pickled by itself."""
+    pytest.importorskip("InSpice")
+
+    lib_file = tmp_path / "corner.lib"
+    lib_file.write_text(
+        """* Library with two process corners.
+.lib tt
+.subckt dut a b
+R1 a b 1k
+.ends dut
+.endl tt
+.lib ff
+.subckt dut a b
+R1 a b 500
+.ends dut
+.endl ff
+"""
+    )
+    monkeypatch.setattr(skidl.config, "pickle_dir", str(tmp_path / "pickles"))
+
+    def get_section(lib_section):
+        """Return the section used by a part when a given section is requested."""
+        lib = SchLib(str(lib_file), tool=SPICE, lib_section=lib_section)
+        return lib["dut"].pyspice["lib_section"]
+
+    # Load the sections from the library file and then from the cache.
+    SchLib.reset()
+    assert get_section("tt") == "tt"
+    assert get_section("ff") == "ff"
+    assert get_section("tt") == "tt"
+
+    # Clear the cache to load the pickled sections as is done in a new session.
+    SchLib.reset()
+    assert get_section("ff") == "ff"
+    assert get_section("tt") == "tt"
 
 
 def test_backup_1():

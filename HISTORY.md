@@ -19,6 +19,7 @@
 - Fixed pin lookups by name also returning a different pin whose number matches, such as `part["P4"]` returning both pin `P4` and pin number 4. Names and aliases in the same letter case are now preferred, and case is still ignored if there are none.
 - Fixed `generate_xml()` producing malformed XML for any circuit with parts. Part fields are now written as `<field>` elements, and special characters such as `&`, `<` and quotes are escaped.
 - Fixed `netlist_to_skidl` generating broken or unsafe Python when text in the netlist contained quotes or backslashes. A crafted netlist could insert code that ran with the generated script (#344).
+- Fixed `SchLib` returning the first section loaded from a SPICE library when a different `lib_section` was requested, even in a later session. Each section is now cached separately.
 
 ## 3.1.0 (2026-12-20)
 
