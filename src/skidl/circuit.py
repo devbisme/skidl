@@ -155,7 +155,7 @@ class Circuit(SkidlBaseObject):
             - The circuit_stack is only initialized if it doesn't already exist
             - When init=False and this is the default circuit, the global NC
               (no-connect) net is updated
-            - All unique name heaps are cleared via reset_get_unique_name()
+            - The unique names of this circuit are cleared via reset_get_unique_name()
         """
 
         self.group_name_cntr = Counter()
@@ -179,8 +179,8 @@ class Circuit(SkidlBaseObject):
         self._spice_node_names = {}
         self.no_files = False  # Allow creation of files for netlists, ERC, libs, etc.
 
-        # Clear the name heap for nets, parts, etc.
-        reset_get_unique_name()
+        # Clear the names of this circuit's nets, parts, etc. but not those of other circuits.
+        reset_get_unique_name(self.parts, self.nets, self.buses)
 
         # Clear out the no-connect net and set the global no-connect if it's
         # tied to this circuit.
@@ -685,8 +685,9 @@ class Circuit(SkidlBaseObject):
                 for pin in net.pins:
                     pin.move(net)
 
-        # Remove merged nets from the circuit.
-        self.nets = list(set(self.nets) - merged_nets)
+        # Remove merged nets from the circuit. Keep the same list because the unique
+        # net names are stored for it.
+        self.nets[:] = list(set(self.nets) - merged_nets)
 
     def ERC(self, *args, **kwargs):
         """

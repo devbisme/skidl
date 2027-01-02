@@ -453,22 +453,29 @@ def merge_dicts(dct, merge_dct):
             dct[k] = merge_dct[k]
 
 
-# Store names that have been previously assigned.
-name_heap = set([None])
-prefix_counts = collections.Counter()
+# Store names that have been previously assigned for each list, indexed by the id of the list.
+name_heap = collections.defaultdict(set)
+prefix_counts = collections.defaultdict(collections.Counter)
 
 
 @export_to_all
-def reset_get_unique_name():
+def reset_get_unique_name(*lists):
     """
     Reset the heaps that store previously-assigned names.
 
     This function clears the internal storage used by get_unique_name() to track
     previously generated names.
+
+    Args:
+        lists: The lists whose names are cleared. The names of every list are
+            cleared if none are given.
     """
-    global name_heap, prefix_counts
-    name_heap = set([None])
-    prefix_counts = collections.Counter()
+    if not lists:
+        name_heap.clear()
+        prefix_counts.clear()
+    for lst in lists:
+        name_heap.pop(id(lst), None)
+        prefix_counts.pop(id(lst), None)
 
 
 @export_to_all
@@ -489,7 +496,8 @@ def get_unique_name(lst, attrib, prefix, initial=None):
         str: A unique name that doesn't exist in the list.
     """
     # Use the list id to disambiguate names of objects on different lists (e.g., parts & nets).
-    lst_id = f"{id(lst)}:"
+    names = name_heap[id(lst)]
+    counts = prefix_counts[id(lst)]
 
     name = initial
 
@@ -502,18 +510,18 @@ def get_unique_name(lst, attrib, prefix, initial=None):
     # This speeds up the most common cases for finding a new name, but doesn't
     # really hurt the less common cases.
     if not name:
-        probe_name = prefix + str(prefix_counts[lst_id + prefix] + 1)
-        if lst_id + probe_name not in name_heap:
-            name_heap.add(lst_id + probe_name)
-            prefix_counts[lst_id + prefix] += 1
+        probe_name = prefix + str(counts[prefix] + 1)
+        if probe_name not in names:
+            names.add(probe_name)
+            counts[prefix] += 1
             return probe_name
     else:
         if isinstance(name, int):
             probe_name = prefix + str(name)
         else:
             probe_name = name
-        if lst_id + probe_name not in name_heap:
-            name_heap.add(lst_id + probe_name)
+        if probe_name not in names:
+            names.add(probe_name)
             return name
 
     # Get the unique names used in the list.
@@ -539,8 +547,8 @@ def get_unique_name(lst, attrib, prefix, initial=None):
         )
         # Now form the name from the prefix appended with the next available number.
         name = prefix + str(next_avail_num)
-        name_heap.add(lst_id + name)
-        prefix_counts[lst_id + prefix] = next_avail_num
+        names.add(name)
+        counts[prefix] = next_avail_num
         return name
 
     # If the initial name is just a number, then prepend the prefix to it.
@@ -550,8 +558,8 @@ def get_unique_name(lst, attrib, prefix, initial=None):
     # Now determine if there are any items in the list with the same name.
     # If the name is unique, then return it.
     if name not in unique_names:
-        name_heap.add(lst_id + name)
-        prefix_counts[lst_id + prefix] += 1
+        names.add(name)
+        counts[prefix] += 1
         return name
 
     # There are name conflicts, so we need to find the next available index to attach to the name.
@@ -568,8 +576,8 @@ def get_unique_name(lst, attrib, prefix, initial=None):
         + 1
     )
     name = name + str(next_avail_num)
-    name_heap.add(lst_id + name)
-    prefix_counts[lst_id + prefix] = next_avail_num
+    names.add(name)
+    counts[prefix] = next_avail_num
     return name
 
 
@@ -605,11 +613,7 @@ def rmv_unique_name(lst, attrib, name):
         attrib (str): The attribute in each object containing the name.
         name (str): The name to remove from the heap.
     """
-    lst_id = str(id(lst))
-    try:
-        name_heap.remove(lst_id + str(name))
-    except KeyError:
-        pass
+    name_heap[id(lst)].discard(str(name))
 
 
 @export_to_all

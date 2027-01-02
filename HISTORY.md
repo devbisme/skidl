@@ -4,6 +4,7 @@
 
 - Fixed incorrect bus slicing #348.
 - Fixed `Bus` copies (`bus()`, `bus.copy()`, `2 * bus`) sharing their nets with the original, which connected the buses to each other. Copies now have their own nets, and copying a bus whose nets already have pins raises a `ValueError`, as copying such a net does.
+- Fixed part references and net names being reused within a circuit after another `Circuit` was created, or after `merge_nets()` was called, such as when generating a SPICE netlist.
 - Fixed part searches with parentheses: terms after a parenthesized group, or a second group, were combined with OR instead of AND, so `(low-noise|dip-8) opamp` also matched parts that are not opamps.
 - KiCad 6-10 symbols that extend another symbol now keep their own footprint, footprint filters and other properties instead of getting those of the parent symbol.
 - Fixed SPICE netlists silently joining different nets whose names become the same SPICE node name, such as `+5V` and `-5V` (both `_5V`), or `OUT` and `out` (SPICE ignores case). Colliding names now get a numeric suffix; use `node(net)` to get a net's actual node name (#341).

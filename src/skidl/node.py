@@ -18,7 +18,7 @@ from .design_class import NetClasses
 from .mixins import PinMixin
 from .scriptinfo import get_skidl_trace
 from .skidlbaseobj import SkidlBaseObject
-from .utilities import export_to_all, get_unique_name
+from .utilities import export_to_all, get_unique_name, reset_get_unique_name
 
 __all__ = ["SubCircuit", "subcircuit", "Group", "HIER_SEP"]
 
@@ -77,6 +77,7 @@ class Node(PinMixin, SkidlBaseObject):
         # New nodes have no parent or children.
         self.parent = None
         self.children = []  # New nodes are childless.
+        reset_get_unique_name(self.children)  # Clear names left by a deleted list with the same id.
 
         # Store the stack trace for where this node was instantiated.
         self.skidl_trace = get_skidl_trace()
