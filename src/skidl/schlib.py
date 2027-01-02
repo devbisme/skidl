@@ -150,8 +150,10 @@ class SchLib(object):
         # TODO: Allow pickling of remote part libraries.
         use_pickle = use_pickle and not is_url(abs_filename)
 
-        # Get a unique hash to reference the part library file.
-        abs_fn_hash = consistent_hash(abs_filename)
+        # Get a unique hash to reference the part library file. Include the section (if
+        # there is one) because the sections of a SPICE library have different contents.
+        lib_id = f"{abs_filename}:{lib_section}" if lib_section else abs_filename
+        abs_fn_hash = consistent_hash(lib_id)
 
         # Create the absolute file name of the pickle file for storing this part library.
         # The pickle file name is based on the library name, the tool name, and the hash.
