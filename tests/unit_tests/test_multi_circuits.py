@@ -276,3 +276,30 @@ def test_circuit_context_1():
             res()
     assert len(circuit1.parts) == 3
     assert len(circuit2.parts) == 10
+
+
+@pytest.mark.parametrize("trigger", ["new_circuit", "merge_nets"])
+def test_names_stay_unique(trigger):
+    """Test that a circuit doesn't reuse its part references and net names."""
+    r = Part(
+        tool=SKIDL,
+        name="R",
+        ref_prefix="R",
+        dest=TEMPLATE,
+        pins=[Pin(num=1, name="A"), Pin(num=2, name="B")],
+    )
+    ckt = Circuit()
+    with ckt:
+        r(), r()
+        Net("SIG")
+
+    if trigger == "new_circuit":
+        other = Circuit()
+        with other:
+            assert r().ref == "R1"
+    else:
+        ckt.merge_nets()
+
+    with ckt:
+        assert [r().ref, r().ref] == ["R3", "R4"]
+        assert Net("SIG").name == "SIG1"
